@@ -1,0 +1,24 @@
+:root { --bg:#f3f6f8; --paper:#fff; --ink:#17283a; --mute:#5b6b7c; --line:#cfd9e2; --accent:#1f4fbf;
+  --supported:#c9efd8; --needs_review:#ffe58a; --excluded:#ffd3d0; --other:#e4e9ee; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111b26; --paper:#1a2735; --ink:#e8eef5; --mute:#a3b2c2;
+  --line:#34475a; --accent:#8fb0ff; --supported:#1f5a3b; --needs_review:#6b5608; --excluded:#70302d; --other:#34475a; color-scheme:dark; } }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:46rem; padding:2rem 1rem 4rem; background:var(--bg); color:var(--ink);
+  font:1rem/1.6 "Segoe UI", system-ui, sans-serif; }
+h1 { font:700 2.6rem/1.1 Georgia, serif; margin:0; }
+h2 { font:700 1.3rem Georgia, serif; margin:0 0 .6rem; }
+section { background:var(--paper); border:1px solid var(--line); padding:1.25rem; margin:1.25rem 0; }
+label { display:block; }
+textarea, input[type=text] { width:100%; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); padding:.6rem; }
+fieldset { border:0; padding:0; margin:0 0 1rem; } fieldset label { display:inline-block; margin-right:1rem; }
+button { font:inherit; padding:.45rem .9rem; border:1px solid var(--accent); background:var(--accent); color:var(--paper); cursor:pointer; }
+button.quiet { background:transparent; color:var(--accent); }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.hint, small { color:var(--mute); font-size:.85rem; display:block; }
+ul, ol { padding-left:1.2rem; } li { margin-bottom:.9rem; }
+mark { color:inherit; background:var(--other); padding:0 .25rem; }
+mark.supported { background:var(--supported); } mark.needs_review { background:var(--needs_review); } mark.excluded { background:var(--excluded); }
+li button { font-size:.85rem; margin:.3rem .3rem 0 0; padding:.15rem .6rem; }
+#message { min-height:1.6rem; margin-bottom:0; }
+#original { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (min-width:60rem) { body { max-width:64rem; } .side { display:grid; grid-template-columns:1fr 1.3fr; gap:1.25rem; align-items:start; } }

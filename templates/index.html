@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BriefReady: turn client messages into clear briefs</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>BriefReady</h1>
+  <p>Turn an informal client message into a brief you can check line by line, without inventing requirements.</p>
+</header>
+<main>
+  <section>
+    <label for="request"><h2>Client request</h2></label>
+    <textarea id="request" rows="6" maxlength="{{ max_chars }}" placeholder="Paste one message from your client"></textarea>
+    <p class="hint">Your text is sent to our server for analysis. Don't paste passwords, payment data or confidential material. <span id="count"></span></p>
+    <button id="analyse">Analyse request</button>
+    <button id="example" class="quiet">Use example</button>
+    <p id="message" role="status"></p>
+  </section>
+  <div id="results" hidden>
+    <p id="notice"></p>
+    <div class="side">
+      <section><h2>Original request</h2><p id="original"></p></section>
+      <section><h2>Review</h2><div id="findings"></div></section>
+    </div>
+    <section>
+      <h2>Draft brief</h2>
+      <label>Goal<textarea id="goal" rows="2"></textarea></label>
+      <label>Deliverables and stated details<textarea id="deliverables" rows="4"></textarea></label>
+      <label>Exclusions<textarea id="constraints" rows="2"></textarea></label>
+      <label>Unresolved<textarea id="unresolved" rows="4"></textarea></label>
+      <h2>Deliverables checklist</h2>
+      <label>One item per line<textarea id="checklist" rows="6"></textarea></label>
+      <button id="copyBrief">Copy brief</button>
+    </section>
+    <section><h2>Questions to ask</h2><ol id="questions"></ol><button id="copyQuestions">Copy questions</button></section>
+  </div>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
