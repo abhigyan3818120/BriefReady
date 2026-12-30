@@ -1,0 +1,39 @@
+# Changelog
+
+## v2.4 — Editorial frontend refresh
+- Reworked the landing page around the supplied BriefReady visual direction: warm paper canvas, forest-green promise panel, lime accents and editorial typography.
+- Rebuilt the workspace capture area with clearer input hierarchy, original-wording guidance, character count and sample-request action.
+- Added responsive layouts for landing and workspace sections.
+- Updated clarification-question rendering to support both `text` and `question` keys.
+
+# Changelog
+
+## 2.3.0 — Workspace launch candidate
+
+- Added a responsive landing page, registration/sign-in screens and a saved-brief workspace.
+- Added password hashing, signed sessions, CSRF checks, request limits and browser security headers.
+- Added per-account SQLite persistence and owner-scoped brief access.
+- Added brief export and password-confirmed account deletion.
+- Added optional AI-assisted analysis to the workspace while retaining the deterministic fallback.
+- Added persistence isolation tests and updated deployment configuration.
+
+This release has not completed full Flask integration tests, external security review, load testing or live deployment verification in the build environment.
+
+## 2.5.0 — Editorial Experience Upgrade
+
+- Rebuilt the visual system with a more expressive editorial layout, refined typography, richer forest-green surfaces, lime highlights, warm paper backgrounds, rounded interaction surfaces and responsive spacing.
+- Reworked the landing-page hero, promise panel, request composer, navigation, workspace cards, saved-brief list, analysis output, question list, authentication and brief-detail styling.
+- Added a custom SVG favicon, skip navigation, descriptive page metadata and improved form labelling.
+- Improved the analysis interaction with clearer loading and error states, input-length validation, safer rendering through DOM text nodes, question copying and better handling of optional AI output.
+- Preserved the existing Flask endpoints, deterministic analysis, optional OpenAI integration, account features and database contract.
+- Validation in this environment: Python compilation passed, JavaScript syntax check passed, and 36 rule/database tests passed. Full Flask application tests could not be collected because Flask is not installed in the environment.
+
+
+## 2.6.0 — Brief Coverage & Review Polish
+
+- Added a transparent Brief coverage percentage based on the proportion of tracked brief areas with recognised evidence.
+- Added a circular coverage indicator to live analysis results and saved brief detail pages, with an explicit explanation that coverage is not correctness, model confidence or client approval.
+- Added a subtle animated analysis-state accent without presenting a fabricated progress percentage.
+- Kept clarification-question rendering compatible with both `text` and `question` keys in the live UI and saved brief detail.
+- Added regression tests for readiness calculation and empty requests.
+- Validation: Python compilation and JavaScript syntax checks passed; 38 rule/database tests passed. Full Flask integration tests remain unverified because Flask is not installed in this build environment.

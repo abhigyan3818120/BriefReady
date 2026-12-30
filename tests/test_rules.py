@@ -1,0 +1,237 @@
+"""Regression and adversarial tests for the BriefReady analysis engine."""
+from rules import analyse, clauses
+
+
+def by_field(result, field):
+    return [item for item in result["findings"] if item["field"] == field]
+
+
+def test_clause_offsets_refer_to_original_text():
+    source = "Build a website with booking, but exclude online payments."
+    parts = list(clauses(source))
+    assert [source[start:end] for _, start, end in parts] == [part for part, _, _ in parts]
+    assert len(parts) == 2
+
+
+def test_negation_does_not_leak_across_and():
+    result = analyse("Build a website with no online payments and online ordering.")
+    assert by_field(result, "payments")[0]["status"] == "excluded"
+    assert by_field(result, "ordering")[0]["status"] == "supported"
+
+
+def test_explicit_no_feature_is_excluded():
+    result = analyse("Build a website. No contact form is required.")
+    assert by_field(result, "contact_form")[0]["status"] == "excluded"
+
+
+def test_negation_without_phrase_is_excluded():
+    result = analyse("Build a website without online booking.")
+    assert by_field(result, "booking")[0]["status"] == "excluded"
+
+
+def test_hedge_is_scoped_to_feature():
+    result = analyse("Build a website with online booking and maybe a gallery.")
+    assert by_field(result, "booking")[0]["status"] == "supported"
+    assert by_field(result, "gallery")[0]["status"] == "needs_review"
+
+
+def test_hedge_does_not_leak_between_sentences():
+    result = analyse("Maybe add a gallery later. The contact form is required.")
+    assert by_field(result, "gallery")[0]["status"] == "needs_review"
+    assert by_field(result, "contact_form")[0]["status"] == "supported"
+
+
+def test_contrast_scope_keeps_second_clause_confirmed():
+    result = analyse("We might want online booking, but the gallery is required.")
+    assert by_field(result, "booking")[0]["status"] == "needs_review"
+    assert by_field(result, "gallery")[0]["status"] == "supported"
+
+
+def test_conflict_is_flagged_without_choosing_side():
+    result = analyse("Build a website with online booking, but do not include online booking.")
+    assert len(result["conflicts"]) == 1
+    assert all(item["status"] == "needs_review" for item in by_field(result, "booking"))
+    assert all(item["polarity"] == "conflict" for item in by_field(result, "booking"))
+
+
+def test_booking_consultant_is_not_feature():
+    result = analyse("Build a website with a booking consultant; no booking feature is needed.")
+    booking = by_field(result, "booking")
+    assert len(booking) == 1
+    assert booking[0]["status"] == "excluded"
+    assert "consultant" not in booking[0]["evidence"].lower()
+
+
+def test_mobile_app_target_wins_over_website_context():
+    result = analyse("Build a mobile app for our website.")
+    assert result["project_type"] == "mobile_app"
+    assert "pages" not in {gap["field"] for gap in result["gaps"]}
+
+
+def test_website_target_is_detected():
+    assert analyse("Please develop a website with a menu.")["project_type"] == "website"
+
+
+def test_ecommerce_target_is_detected():
+    assert analyse("Build an online store for our products.")["project_type"] == "ecommerce"
+
+
+def test_ambiguous_project_types_are_not_guessed():
+    result = analyse("Build a mobile app and a desktop app.")
+    assert result["project_type"] == "unknown"
+
+
+def test_unknown_project_type_is_not_guessed():
+    assert analyse("Create something for our business.")["project_type"] == "unknown"
+
+
+def test_performance_vagueness_is_flagged():
+    result = analyse("We need a fast website. It should load in under two seconds.")
+    assert by_field(result, "performance")[0]["status"] == "needs_review"
+
+
+def test_explicit_deadline_is_extracted():
+    result = analyse("Deliver the website by 15 January.")
+    assert by_field(result, "deadline")
+    item = by_field(result, "deadline")[0]
+    assert item["status"] == "supported"
+
+
+def test_iso_deadline_is_extracted():
+    assert by_field(analyse("The deadline is 2027-02-15."), "deadline")
+
+
+def test_budget_with_currency_is_extracted():
+    assert by_field(analyse("Our budget is ₹50,000."), "budget")
+
+
+def test_acceptance_criteria_is_extracted():
+    assert by_field(analyse("The project is complete when checkout works."), "acceptance")
+
+
+def test_content_owner_is_extracted():
+    assert by_field(analyse("We will provide the text and images."), "content_owner")
+
+
+def test_confidence_and_rationale_are_present():
+    item = by_field(analyse("Build a website with a gallery."), "gallery")[0]
+    assert 0 <= item["confidence"] <= 1
+    assert item["rationale"]
+    assert item["id"].startswith("F-")
+
+
+def test_evidence_offsets_match_original_input_exactly():
+    source = "Please build a website with online booking and live chat."
+    result = analyse(source)
+    for item in result["findings"]:
+        assert source[item["source_start"]:item["source_end"]] == item["evidence"]
+
+
+def test_questions_link_to_unclear_findings():
+    result = analyse("Maybe add a gallery to the website.")
+    question = next(q for q in result["questions"] if q["field"] == "gallery")
+    assert by_field(result, "gallery")[0]["id"] in question["linked_finding_ids"]
+
+
+def test_missing_fields_are_reported_even_without_known_features():
+    result = analyse("We are a small accounting company.")
+    assert {"features", "deadline", "acceptance"}.issubset({g["field"] for g in result["gaps"]})
+
+
+def test_empty_request_is_safe_and_structured():
+    result = analyse("   ")
+    assert result["ok"] is True
+    assert result["brief_status"] == "draft_for_human_review"
+    assert result["summary"]["missing"] > 0
+
+
+def test_unrecognised_text_is_preserved_as_other_wording():
+    result = analyse("Our company was founded in 2018.")
+    assert any(item["field"] == "none" for item in result["findings"])
+    assert "manually" in result["review_notice"].lower()
+
+
+def test_repeated_feature_mentions_keep_separate_evidence():
+    result = analyse("Build a website with a gallery. Add a second gallery section.")
+    items = by_field(result, "gallery")
+    assert len(items) == 2
+    assert items[0]["source_start"] != items[1]["source_start"]
+
+
+def test_summary_counts_match_findings():
+    result = analyse("Build a website with a gallery but no payments.")
+    assert result["summary"]["total_findings"] == len(result["findings"])
+    assert result["summary"]["supported"] + result["summary"]["needs_review"] + result["summary"]["excluded"] <= len(result["findings"])
+
+
+def test_api_project_type_and_engine_version_are_returned():
+    result = analyse("Develop an Android app.")
+    assert result["project_type"] == "mobile_app"
+    assert result["engine_version"] == "2.0.0"
+
+
+def test_tentative_coordinated_features_remain_unclear():
+    result = analyse("Maybe add a gallery and contact form.")
+    assert by_field(result, "gallery")[0]["status"] == "needs_review"
+    assert by_field(result, "contact_form")[0]["status"] == "needs_review"
+
+
+def test_explicit_required_phrase_overrides_prior_hedge():
+    result = analyse("Maybe add a gallery, but the contact form is required.")
+    assert by_field(result, "gallery")[0]["status"] == "needs_review"
+    assert by_field(result, "contact_form")[0]["status"] == "supported"
+
+
+def test_llm_evidence_validator_rejects_fabricated_quotes():
+    from llm_service import _validate_and_normalise
+
+    source = "Build a website with online booking."
+    payload = {
+        "project_summary": "A booking website", "objectives": [],
+        "requirements": [
+            {"requirement": "Online booking", "category": "feature", "status": "explicit",
+             "evidence": "online booking", "rationale": "Directly stated."},
+            {"requirement": "Online payments", "category": "feature", "status": "explicit",
+             "evidence": "secure online payments", "rationale": "Invented evidence."},
+        ],
+        "assumptions": [], "risks": [], "clarification_questions": [],
+    }
+    result = _validate_and_normalise(payload, source)
+    assert len(result["requirements"]) == 1
+    item = result["requirements"][0]
+    assert source[item["source_start"]:item["source_end"]] == item["evidence"]
+    assert item["review_required"] is True
+
+
+def test_llm_validator_maps_tentative_and_excluded_statuses():
+    from llm_service import _validate_and_normalise
+
+    source = "Maybe add a gallery, but do not add payments."
+    payload = {
+        "project_summary": "", "objectives": [],
+        "requirements": [
+            {"requirement": "Gallery", "category": "feature", "status": "tentative",
+             "evidence": "Maybe add a gallery", "rationale": "Tentative wording."},
+            {"requirement": "Payments", "category": "feature", "status": "excluded",
+             "evidence": "do not add payments", "rationale": "Explicit exclusion."},
+        ],
+        "assumptions": [], "risks": [], "clarification_questions": [],
+    }
+    result = _validate_and_normalise(payload, source)
+    assert [item["status"] for item in result["requirements"]] == ["needs_review", "excluded"]
+
+
+def test_readiness_is_transparent_coverage_not_confidence():
+    result = analyse("Build a website with a menu.")
+    readiness = result["readiness"]
+    assert readiness["label"] == "Brief coverage"
+    assert readiness["total"] == readiness["covered"] + result["summary"]["missing"]
+    assert readiness["score"] == round(100 * readiness["covered"] / readiness["total"])
+    assert "not an AI confidence" in readiness["method"]
+
+
+def test_readiness_handles_empty_request():
+    readiness = analyse(" ")["readiness"]
+    assert readiness["score"] == 0
+    assert readiness["covered"] == 0
+    assert readiness["total"] > 0

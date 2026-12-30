@@ -1,59 +1,102 @@
+"""API contract and validation tests."""
 import pytest
 from app import app
-from rules import analyse
-
-def statuses(text, field):
-    return [f["status"] for f in analyse(text)["findings"] if f["field"] == field]
-
-@pytest.mark.parametrize("text,field,expected", [
-    ("Show the menu.", "menu", "supported"),
-    ("Make it modern.", "style", "needs_review"),
-    ("Do not include login.", "login", "excluded"),
-    ("Do not forget to include the menu.", "menu", "needs_review"),
-    ("Maybe add a gallery.", "gallery", "needs_review"),
-    ("People should see what we serve.", "none", "not_recognised"),
-    ("The café opened five years ago.", "none", "context_only"),
-])
-def test_classification(text, field, expected):
-    assert statuses(text, field) == [expected]
-
-def test_quotes_are_exact_and_gap_is_reported():
-    text = "Build a modern website for my café quickly. It should show our menu and let customers contact us."
-    result = analyse(text)
-    assert all(f["evidence"] in text for f in result["findings"])
-    assert [g["field"] for g in result["gaps"]] == ["pages", "content_owner", "acceptance"]
-
-@pytest.mark.parametrize("body,code", [("{bad", 400), ('{"request_text":"  "}', 400),
-                                       ('{"request_text":"%s"}' % ("a" * 6000), 413)])
-def test_invalid_input(body, code):
-    r = app.test_client().post("/api/analyse", data=body, content_type="application/json")
-    assert r.status_code == code
-
-def test_problem_statement_example():
-    result = analyse("Build a modern website quickly.")
-    assert {g["field"] for g in result["gaps"]} == {"pages", "features", "content_owner", "deadline", "acceptance"} - {"deadline"}
-    assert {"style", "deadline"} <= {f["field"] for f in result["findings"] if f["status"] == "needs_review"}
-
-def test_missing_fields_are_reported_even_without_recognised_features():
-    result = analyse("Please make something useful for my business.")
-    assert {g["field"] for g in result["gaps"]} == {"pages", "features", "content_owner", "deadline", "acceptance"}
 
 
-def test_conflicting_feature_is_flagged_and_client_question_created():
-    result = analyse("Build a website with online ordering but do not include online ordering.")
-    assert len(result["conflicts"]) == 1
-    assert result["conflicts"][0]["field"] == "ordering"
-    assert any(q["field"] == "features" and "conflicting" in q["text"].lower() for q in result["questions"])
-    assert all(f["status"] == "needs_review" for f in result["findings"] if f["field"] == "ordering")
+@pytest.fixture()
+def client():
+    app.config.update(TESTING=True)
+    with app.test_client() as test_client:
+        yield test_client
 
 
-def test_feature_catalogue_recognises_more_features():
-    result = analyse("Create a site with search, user profiles, and an admin dashboard.")
-    recognised = {f["field"] for f in result["findings"]}
-    assert {"search", "profiles", "admin"} <= recognised
+def test_analyse_accepts_valid_json(client):
+    response = client.post("/api/analyse", json={"request_text": "Build a website with online booking."})
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["ok"] is True
+    assert payload["findings"]
+    assert payload["engine_version"] == "2.0.0"
+    assert payload["request_id"]
 
 
-def test_numeric_budget_and_deadline_are_extracted():
-    result = analyse("We need delivery by January 15 and budget is ₹50,000.")
-    assert any(f["field"] == "budget" and "50,000" in f["evidence"] for f in result["findings"])
-    assert any(f["field"] == "deadline" for f in result["findings"])
+def test_health_endpoint(client):
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.get_json()["service"] == "briefready"
+
+
+def test_analyse_rejects_non_json(client):
+    response = client.post("/api/analyse", data="request")
+    assert response.status_code == 415
+    assert response.get_json()["error"] == "UNSUPPORTED_MEDIA_TYPE"
+
+
+@pytest.mark.parametrize("payload", [None, [], "text", {"request_text": ""}, {"request_text": 123}])
+def test_analyse_rejects_invalid_payloads(client, payload):
+    response = client.post("/api/analyse", json=payload)
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False
+
+
+def test_analyse_rejects_oversized_text(client):
+    response = client.post("/api/analyse", json={"request_text": "x" * 5001})
+    assert response.status_code == 413
+    assert response.get_json()["error"] == "REQUEST_TOO_LARGE"
+
+
+def test_wrong_method_on_api_returns_json(client):
+    response = client.get("/api/analyse")
+    assert response.status_code == 405
+    assert response.get_json()["error"] == "METHOD_NOT_ALLOWED"
+
+
+def test_response_security_headers(client):
+    response = client.get("/api/health")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_llm_is_opt_in_and_rules_remain_default(client):
+    response = client.post("/api/analyse", json={"request_text": "Build a website."})
+    payload = response.get_json()
+    assert response.status_code == 200
+    assert payload["analysis_mode"] == "rules"
+    assert payload["llm_status"] == "not_requested"
+    assert payload["llm_analysis"] is None
+
+
+def test_llm_option_must_be_boolean(client):
+    response = client.post("/api/analyse", json={"request_text": "Build a website.", "use_llm": "yes"})
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "INVALID_LLM_OPTION"
+
+
+def test_llm_not_configured_falls_back_to_rules(client, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    response = client.post("/api/analyse", json={"request_text": "Build a website.", "use_llm": True})
+    payload = response.get_json()
+    assert response.status_code == 200
+    assert payload["analysis_mode"] == "rules"
+    assert payload["llm_status"] == "not_configured"
+    assert payload["findings"]
+
+
+def test_request_id_header_matches_payload(client):
+    response = client.post("/api/analyse", json={"request_text": "Build a website."})
+    assert response.status_code == 200
+    assert response.headers["X-Request-ID"] == response.get_json()["request_id"]
+
+
+def test_additional_security_headers(client):
+    response = client.get("/api/health")
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert response.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
+
+
+def test_health_does_not_expose_api_key(client):
+    response = client.get("/api/health")
+    payload = response.get_json()
+    assert payload["status"] == "healthy"
+    assert "OPENAI_API_KEY" not in response.get_data(as_text=True)

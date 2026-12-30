@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: briefready
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 2 --threads 4 --timeout 45 --access-logfile - --error-logfile - wsgi:app
+    healthCheckPath: /api/health
+    disk:
+      name: briefready-data
+      mountPath: /app/instance
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: DATABASE_PATH
+        value: /app/instance/briefready.sqlite3
+      - key: RATELIMIT_STORAGE_URI
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
