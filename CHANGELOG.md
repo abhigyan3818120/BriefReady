@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.2.0 — Universal request-analysis upgrade
+- Broadened deterministic extraction across healthcare, education, logistics, finance, CRM/ERP, retail/POS, HR, manufacturing, property, travel, events and business operations.
+- Added generic action-object workflow extraction for capabilities outside the named catalogue, while preserving exact source evidence and review status.
+- Added hospital workflows, roles, security, migration, bed/room availability and billing; added explicit exclusion handling across coordinated alternatives and suffix exclusions.
+- Recognised relative delivery windows and Indian lakh/crore budget expressions without dropping the unit.
+- Made readiness tracking conditional on project type: web projects track pages/content ownership; software projects track roles, security and integrations.
+- Replaced generic question generation with domain-aware prompts for healthcare and software projects.
+- Removed a duplicate function definition that was overriding the domain-aware question generator.
+- Validation: 52 rules/database tests passed; 25/25 hand-authored regression cases matched exactly (not an independent accuracy estimate); Python compilation and JavaScript syntax checks passed. Full Flask application tests could not be collected because Flask is not installed in this environment.
+
+
 ## v2.7.0 — Evidence-led brief intelligence upgrade
 - Added a structured project snapshot with a conservative project-type description, recognised scope signals, explicit exclusions, assumptions to validate and potential delivery risks.
 - Corrected brief coverage aggregation so recognised feature evidence contributes to the Features area instead of leaving it falsely marked missing.

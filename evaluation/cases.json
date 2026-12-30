@@ -1,22 +1,288 @@
 [
-  {"id":"BR-001","text":"Build a website with online booking.","expected":[["booking","supported"]]},
-  {"id":"BR-002","text":"Build a website with no online payments.","expected":[["payments","excluded"]]},
-  {"id":"BR-003","text":"Maybe add a photo gallery.","expected":[["gallery","needs_review"]]},
-  {"id":"BR-004","text":"Develop a mobile app with user login.","expected":[["login","supported"]]},
-  {"id":"BR-005","text":"Add live chat support to the website.","expected":[["chat","supported"]]},
-  {"id":"BR-006","text":"We want a modern and intuitive design.","expected":[["style","needs_review"]]},
-  {"id":"BR-007","text":"The website must include a contact form.","expected":[["contact_form","supported"]]},
-  {"id":"BR-008","text":"Do not include a contact form.","expected":[["contact_form","excluded"]]},
-  {"id":"BR-009","text":"Build a website with search functionality.","expected":[["search","supported"]]},
-  {"id":"BR-010","text":"The platform should provide analytics.","expected":[["analytics","supported"]]},
-  {"id":"BR-011","text":"No user login is needed.","expected":[["login","excluded"]]},
-  {"id":"BR-012","text":"We might want online ordering.","expected":[["ordering","needs_review"]]},
-  {"id":"BR-013","text":"Build a website with a product catalogue.","expected":[["catalogue","supported"]]},
-  {"id":"BR-014","text":"The app needs two-factor authentication.","expected":[["security","supported"]]},
-  {"id":"BR-015","text":"Add an API integration with the payment provider.","expected":[["api","supported"]]},
-  {"id":"BR-016","text":"Build a website without online booking.","expected":[["booking","excluded"]]},
-  {"id":"BR-017","text":"Maybe add a gallery and contact form.","expected":[["gallery","needs_review"],["contact_form","needs_review"]]},
-  {"id":"BR-018","text":"Build a website with booking, but do not include booking.","expected":[["booking","needs_review"]]},
-  {"id":"BR-019","text":"The website should support multiple languages.","expected":[["multi_language","supported"]]},
-  {"id":"BR-020","text":"Add a map integration for store locations.","expected":[["maps","supported"]]}
+  {
+    "id": "BR-001",
+    "text": "Build a website with online booking.",
+    "expected": [
+      [
+        "booking",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-002",
+    "text": "Build a website with no online payments.",
+    "expected": [
+      [
+        "payments",
+        "excluded"
+      ]
+    ]
+  },
+  {
+    "id": "BR-003",
+    "text": "Maybe add a photo gallery.",
+    "expected": [
+      [
+        "gallery",
+        "needs_review"
+      ]
+    ]
+  },
+  {
+    "id": "BR-004",
+    "text": "Develop a mobile app with user login.",
+    "expected": [
+      [
+        "login",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-005",
+    "text": "Add live chat support to the website.",
+    "expected": [
+      [
+        "chat",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-006",
+    "text": "We want a modern and intuitive design.",
+    "expected": [
+      [
+        "style",
+        "needs_review"
+      ]
+    ]
+  },
+  {
+    "id": "BR-007",
+    "text": "The website must include a contact form.",
+    "expected": [
+      [
+        "contact_form",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-008",
+    "text": "Do not include a contact form.",
+    "expected": [
+      [
+        "contact_form",
+        "excluded"
+      ]
+    ]
+  },
+  {
+    "id": "BR-009",
+    "text": "Build a website with search functionality.",
+    "expected": [
+      [
+        "search",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-010",
+    "text": "The platform should provide analytics.",
+    "expected": [
+      [
+        "analytics",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-011",
+    "text": "No user login is needed.",
+    "expected": [
+      [
+        "login",
+        "excluded"
+      ]
+    ]
+  },
+  {
+    "id": "BR-012",
+    "text": "We might want online ordering.",
+    "expected": [
+      [
+        "ordering",
+        "needs_review"
+      ]
+    ]
+  },
+  {
+    "id": "BR-013",
+    "text": "Build a website with a product catalogue.",
+    "expected": [
+      [
+        "catalogue",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-014",
+    "text": "The app needs two-factor authentication.",
+    "expected": [
+      [
+        "security",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-015",
+    "text": "Add an API integration with the payment provider.",
+    "expected": [
+      [
+        "api",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-016",
+    "text": "Build a website without online booking.",
+    "expected": [
+      [
+        "booking",
+        "excluded"
+      ]
+    ]
+  },
+  {
+    "id": "BR-017",
+    "text": "Maybe add a gallery and contact form.",
+    "expected": [
+      [
+        "gallery",
+        "needs_review"
+      ],
+      [
+        "contact_form",
+        "needs_review"
+      ]
+    ]
+  },
+  {
+    "id": "BR-018",
+    "text": "Build a website with booking, but do not include booking.",
+    "expected": [
+      [
+        "booking",
+        "needs_review"
+      ]
+    ]
+  },
+  {
+    "id": "BR-019",
+    "text": "The website should support multiple languages.",
+    "expected": [
+      [
+        "multi_language",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-020",
+    "text": "Add a map integration for store locations.",
+    "expected": [
+      [
+        "maps",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-021",
+    "text": "Develop a hospital management system with patient appointment booking, doctor scheduling, patient registration, room availability and billing.",
+    "expected": [
+      [
+        "appointment_booking",
+        "supported"
+      ],
+      [
+        "staff_scheduling",
+        "supported"
+      ],
+      [
+        "patient_registration",
+        "supported"
+      ],
+      [
+        "bed_room_management",
+        "supported"
+      ],
+      [
+        "billing",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-022",
+    "text": "We do not need pharmacy inventory management or ambulance tracking.",
+    "expected": [
+      [
+        "inventory",
+        "excluded"
+      ],
+      [
+        "ambulance_tracking",
+        "excluded"
+      ]
+    ]
+  },
+  {
+    "id": "BR-023",
+    "text": "Our budget is around ₹5 lakh and the first release is needed within three months.",
+    "expected": [
+      [
+        "budget",
+        "supported"
+      ],
+      [
+        "deadline",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-024",
+    "text": "We need a CRM system for sales teams. It should track leads and send reminders.",
+    "expected": [
+      [
+        "workflow",
+        "supported"
+      ]
+    ]
+  },
+  {
+    "id": "BR-025",
+    "text": "Organise a three-day community music festival for 500 people with food vendors and ticketing.",
+    "expected": [
+      [
+        "ticketing",
+        "supported"
+      ],
+      [
+        "vendor_management",
+        "supported"
+      ],
+      [
+        "workflow",
+        "supported"
+      ]
+    ]
+  }
 ]

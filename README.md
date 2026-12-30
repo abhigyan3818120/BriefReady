@@ -1,5 +1,11 @@
 # BriefReady — Evidence-first analysis backend
 
+## v3.2.0 — Universal request-analysis upgrade
+
+The deterministic fallback now recognises a broader range of project artefacts and workflows across healthcare, education, logistics, finance, CRM/ERP, retail/POS, HR, manufacturing, property, travel, events and general business operations. It extracts action-object workflows when a named feature pattern is unavailable, preserves exclusions and uncertainty, recognises relative delivery windows and Indian lakh/crore budget units, and adapts readiness tracking to web versus software projects. Domain-specific discovery questions replace website boilerplate for healthcare and software projects.
+
+This is a broader evidence-first fallback, not a guarantee of understanding every possible request. The optional OpenAI analysis path provides deeper semantic interpretation when a valid server-side API key is configured. AI output remains a draft and requires human review.
+
 ## 3.0.0 analysis upgrade
 
 Optional AI-assisted analysis now adapts to the project domain instead of assuming a website or software product. It can structure deliverables, objectives, user groups, workflows, business rules, information, integrations, constraints, exclusions, quality requirements, dependencies, acceptance checks, delivery stages and open decisions. Exact source evidence is required for extracted requirements; inferred ideas remain clearly unconfirmed.
@@ -10,7 +16,7 @@ BriefReady turns an informal client request into an evidence-linked, editable cl
 
 **Team:** GILHERIS · IIITV-ICD
 
-## Optional LLM-assisted analysis (engine 2.2)
+## Optional LLM-assisted analysis (engine 3.2)
 
 BriefReady can optionally run a hybrid analysis using the OpenAI Responses API with Structured Outputs. The deterministic rules engine always runs first and remains available without an API key. The LLM is opt-in per request (`use_llm: true`), returns a separate `llm_analysis` object, and cannot silently replace deterministic findings. Model requirement evidence is retained only when it is an exact substring of the original request; all model-generated items are marked for human review. If the provider is not configured or fails, the API returns the deterministic result with an explanatory `llm_status`.
 
@@ -18,14 +24,14 @@ Install AI dependencies with `python -m pip install -r requirements-llm.txt`, co
 
 The LLM can make mistakes. Structured output validates shape, not truth; BriefReady additionally checks quoted evidence, but semantic classification and generated questions still require human review.
 
-## What changed in engine 2.2
+## What changed in engine 3.2
 
-- **Expanded deterministic catalogue:** 23 feature groups, including booking, payments, ordering, login, chat, maps, API integrations, accessibility, security and multilingual support.
+- **Expanded deterministic catalogue:** common capabilities across multiple industries, including bookings, healthcare workflows, inventory, billing, scheduling, records, roles, security, migration, ticketing, logistics and general action-object workflows.
 - **Evidence traceability:** every extracted finding has a stable per-response ID, exact evidence text, and `source_start` / `source_end` offsets into the original Python string.
 - **Explainable classification:** findings include a heuristic confidence value, rule ID and short rationale. Confidence is not statistically calibrated and must not be interpreted as a probability of correctness.
 - **Scoped negation and uncertainty:** local phrase scope, coordinated lists and contrast clauses are handled separately. Unclear wording remains `needs_review` rather than being promoted to a confirmed requirement.
 - **Conflict preservation:** a feature both included and excluded is marked `needs_review` with `polarity="conflict"`; BriefReady does not choose a side.
-- **Project-type hints:** website, e-commerce, mobile app, desktop app, web app, API, software and design requests are recognised conservatively. Ambiguous targets remain `unknown`.
+- **Project-type hints:** websites, e-commerce, mobile/desktop/web apps, APIs, healthcare, education, logistics, finance, CRM/ERP, POS, HR, manufacturing, property, travel, events, business process and design requests are recognised where evidence supports them. Ambiguous targets remain `unknown`.
 - **Prioritised questions:** clarification questions include priority, reason and linked finding IDs when applicable.
 - **Summary metadata:** response includes counts, engine version and a draft-for-human-review state.
 - **Brief coverage indicator:** a transparent percentage showing how many tracked brief areas contain recognised evidence. It is a completeness signal, not an AI confidence score or client approval.

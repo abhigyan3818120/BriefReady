@@ -167,7 +167,7 @@ def test_summary_counts_match_findings():
 def test_api_project_type_and_engine_version_are_returned():
     result = analyse("Develop an Android app.")
     assert result["project_type"] == "mobile_app"
-    assert result["engine_version"] == "2.2.0"
+    assert result["engine_version"] == "3.2.0"
 
 
 def test_tentative_coordinated_features_remain_unclear():
@@ -304,3 +304,70 @@ def test_cafe_website_questions_use_request_context():
     assert "online ordering" in questions["features"]["text"].lower() if "features" in questions else True
     assert result["project_overview"]["suggested_checks"]
     assert "not confirmed requirements" in result["project_overview"]["scope_guardrail"]
+
+
+def test_hospital_management_request_extracts_workflows_roles_security_and_exclusions():
+    source = (
+        "We run a small private hospital with 40 beds and want to develop a hospital management system. "
+        "The system should allow patients to book appointments online, doctors to manage their schedules, "
+        "and receptionists to register patients and maintain their records. We also need a way to manage "
+        "room availability and generate bills for patients. The system should have separate access for "
+        "administrators, doctors, receptionists and patients. Patient information must remain secure, "
+        "and only authorised staff should be able to access medical records. We would prefer a simple, "
+        "modern interface that works on computers and mobile phones. We want the first version ready "
+        "within three months. Our budget is around ₹5 lakh. We already have a basic patient database "
+        "in Excel, but we're unsure whether it can be migrated. We do not need pharmacy inventory "
+        "management or ambulance tracking in the first version."
+    )
+    result = analyse(source)
+    assert result["project_type"] == "healthcare_software"
+    assert {"appointment_booking", "staff_scheduling", "patient_registration", "bed_room_management", "billing", "role_access", "security"}.issubset({f["field"] for f in result["findings"]})
+    assert by_field(result, "budget")
+    assert "₹5 lakh" in by_field(result, "budget")[0]["evidence"]
+    assert "within three months" in by_field(result, "deadline")[0]["evidence"]
+    assert by_field(result, "data_migration")[0]["status"] == "needs_review"
+    assert {f["field"] for f in result["findings"] if f["status"] == "excluded"} >= {"inventory", "ambulance_tracking"}
+    assert "Ambulance tracking" not in result["project_overview"]["in_scope"]
+    assert "Ambulance tracking" in result["project_overview"]["out_of_scope"]
+    assert any("role" in q["text"].lower() for q in result["questions"])
+    assert any("excel" in q["text"].lower() for q in result["questions"])
+
+
+def test_domain_specific_project_types_take_precedence_over_generic_system_word():
+    assert analyse("Develop a hospital management system for a clinic.")["project_type"] == "healthcare_software"
+    assert analyse("Build a learning management system for a college.")["project_type"] == "education_software"
+
+
+def test_exclusion_scope_carries_across_or_list():
+    result = analyse("We do not need pharmacy inventory management or ambulance tracking.")
+    assert by_field(result, "inventory")[0]["status"] == "excluded"
+    assert by_field(result, "ambulance_tracking")[0]["status"] == "excluded"
+
+
+def test_currency_budget_keeps_indian_lakh_unit():
+    item = by_field(analyse("Our budget is around ₹5 lakh."), "budget")[0]
+    assert "₹5 lakh" in item["evidence"]
+
+
+def test_relative_delivery_window_is_recognised():
+    item = by_field(analyse("The first release should be ready within three months."), "deadline")[0]
+    assert item["status"] == "supported"
+
+
+def test_generic_action_object_fallback_extracts_unlisted_business_workflows():
+    result = analyse("We need a CRM system for sales teams. It should track leads and send reminders.")
+    workflows = [item["evidence"] for item in result["findings"] if item["field"] == "workflow"]
+    assert "track leads" in workflows
+    assert "send reminders" in workflows
+    assert result["project_type"] == "crm_software"
+
+
+def test_explicit_suffix_exclusion_is_respected():
+    result = analyse("Build a website, but online ordering is explicitly excluded.")
+    assert by_field(result, "ordering")[0]["status"] == "excluded"
+
+
+def test_event_request_is_not_forced_into_website_categories():
+    result = analyse("Organise a three-day community music festival for 500 people with food vendors and ticketing.")
+    assert result["project_type"] == "event_project"
+    assert any(item["field"] == "workflow" and item["status"] == "supported" for item in result["findings"])

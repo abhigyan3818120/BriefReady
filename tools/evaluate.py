@@ -18,7 +18,7 @@ def main() -> int:
     for case in cases:
         expected = {(field, status) for field, status in case["expected"]}
         result = analyse(case["text"])
-        actual = {(item["field"], item["status"]) for item in result["findings"] if item["field"] != "none"}
+        actual = {(item["field"], item["status"]) for item in result["findings"] if item["field"] not in {"none", "project_type"}}
         exact += expected == actual
         for label in expected | actual:
             if label in expected and label in actual:
