@@ -2,8 +2,8 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=5000
 WORKDIR /app
 RUN addgroup --system briefready && adduser --system --ingroup briefready briefready
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-llm.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-llm.txt
 COPY . .
 RUN mkdir -p /app/instance && chown -R briefready:briefready /app
 USER briefready

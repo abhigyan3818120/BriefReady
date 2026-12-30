@@ -117,6 +117,28 @@
     readinessPanel.append(ring, readinessCopy);
     results.append(readinessPanel);
 
+    const overviewData = data.project_overview || {};
+    const overview = make('section', 'project-overview');
+    overview.append(make('div', 'step', 'PROJECT SNAPSHOT'));
+    overview.append(make('h3', '', overviewData.title || 'Project overview'));
+    if (overviewData.description) overview.append(make('p', 'overview-description', overviewData.description));
+    [
+      ['Objectives and scope signals', overviewData.objectives],
+      ['Confirmed in-scope capabilities', overviewData.in_scope],
+      ['Explicitly excluded', overviewData.out_of_scope],
+      ['Items requiring a decision', overviewData.to_confirm],
+      ['Context from the request', overviewData.context_notes],
+      ['Assumptions to confirm', overviewData.assumptions],
+      ['Potential delivery risks', overviewData.risks]
+    ].forEach(([heading, values]) => {
+      if (!Array.isArray(values) || !values.length) return;
+      overview.append(make('h4', '', heading));
+      const list = make('ul', 'overview-list');
+      values.forEach((value) => list.append(make('li', '', value)));
+      overview.append(list);
+    });
+    results.append(overview);
+
     const metrics = make('div', 'result-metrics');
     [
       ['Confirmed', summary.supported ?? summary.confirmed ?? 0],
@@ -198,7 +220,7 @@
     results.append(questions);
 
     if (data.llm_status === 'unavailable_fallback' || data.llm_status === 'not_configured') {
-      results.append(make('p', 'notice', 'AI-assisted analysis was unavailable or not configured. The deterministic analysis is shown instead.'));
+      results.append(make('p', 'notice', data.llm_status === 'not_configured' ? 'AI review was requested, but the server has no OpenAI API key configured. The evidence-first analysis is shown instead.' : 'AI review could not complete. The evidence-first analysis is shown instead; check the server logs using the request ID if this keeps happening.'));
     }
     results.append(make('p', 'review-warning', 'A strong brief is a starting point, not an approval. Verify every finding with the client before confirming project scope.'));
 

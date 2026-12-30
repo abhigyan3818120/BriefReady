@@ -56,6 +56,9 @@ _FEATURES = {
     "accessibility": ("Accessibility support", r"\baccessibility\b|\bwcag\b|\bscreen reader support\b", ("include", "add", "need", "want", "meet", "support")),
     "security": ("Security requirements", r"\b(?:two[- ]factor|2fa|multi[- ]factor|encryption|security controls?|data protection)\b", ("include", "add", "need", "needs", "want", "require", "requires", "ensure", "implement")),
     "api": ("API integration", r"\bapi integrations?\b|\bthird[- ]party integrations?\b", ("include", "add", "need", "want", "connect", "integrate", "support")),
+    "seo": ("Search engine optimisation", r"\bseo\b|\bsearch engine optim(?:i[sz]ation|i[sz]e)\b", ("include", "add", "need", "want", "improve", "support")),
+    "responsive": ("Responsive layouts", r"\bresponsive(?: design| layout| website)?\b|\bmobile[- ]friendly\b", ("include", "add", "need", "want", "ensure", "require")),
+    "accessibility": ("Accessibility support", r"\baccessibility\b|\bwcag\b|\bscreen reader support\b", ("include", "add", "need", "want", "meet", "support")),
 }
 
 # These are people/roles or unrelated uses, not a product booking capability.
@@ -114,6 +117,13 @@ _QUESTIONS = {
     "acceptance": ("P3", "What must work for you to consider this project complete?", "No acceptance criteria were recognised."),
     "style": ("P4", "Can you share a reference product or describe the visual style you prefer?", "The style wording is open to interpretation."),
     "scale": ("P2", "What expected number of users or requests should the system support?", "The scale target is not measurable."),
+    "audience": ("P1", "Who is the primary audience, and what are the most important things they need to accomplish?", "The target audience and their needs are not defined."),
+    "responsive": ("P1", "Which devices and screen sizes must be supported, and are there any mobile-specific expectations?", "Device and responsive behaviour are not confirmed."),
+    "seo": ("P3", "Are search visibility, page titles, metadata, local search and analytics part of the launch requirements?", "Search visibility requirements are not defined."),
+    "hosting": ("P2", "Who will provide the domain, hosting and deployment access, and who will maintain the product after launch?", "Hosting and operational ownership are not assigned."),
+    "integrations": ("P2", "Does this need to connect to any existing tools or services (for example, email, maps, booking or payment systems)?", "External system dependencies have not been identified."),
+    "security": ("P1", "Will the product collect personal or sensitive data? If so, what access, privacy, retention and security rules apply?", "Data handling and security expectations are not defined."),
+    "content_owner": ("P2", "Who will provide and approve the final text, photos, logo, menu or other content, and by when?", "Content and asset ownership are not assigned."),
 }
 
 
@@ -296,6 +306,46 @@ def _conflicts(findings: list[dict]) -> list[dict]:
     return conflicts
 
 
+def _question(field: str) -> dict:
+    priority, text, reason = _QUESTIONS[field]
+    return {"field": field, "priority": priority, "text": text, "reason": reason}
+
+
+def _contextual_questions(text: str, findings: list[dict], gaps: list[dict], project_type: str, conflicts: list[dict]) -> list[dict]:
+    """Create a small, prioritised discovery agenda from evidence and missing areas."""
+    candidates: list[str] = []
+    candidates.extend(item["field"] for item in gaps)
+    candidates.extend(item["field"] for item in findings if item["status"] == "needs_review" and item["field"] in _QUESTIONS)
+    if project_type == "unknown":
+        candidates.append("scope")
+    if conflicts:
+        candidates.append("features")
+    # High-value questions are relevant to almost every digital delivery, while
+    # specialist questions are conditional on the project wording.
+    candidates.extend(["audience", "acceptance", "content_owner", "hosting", "security"])
+    lower = text.lower()
+    if project_type in {"website", "ecommerce", "web_app"}:
+        candidates.append("responsive")
+    if any(term in lower for term in ("website", "web site", "online", "google", "local search")):
+        candidates.append("seo")
+    if any(term in lower for term in ("connect", "integrat", "third-party", "existing system", "email", "maps")):
+        candidates.append("integrations")
+    # Only ask about fields that are actually missing or ambiguous; avoid flooding.
+    already_clear = {item["field"] for item in findings if item["status"] == "supported"}
+    uncertain = {item["field"] for item in findings if item["status"] == "needs_review"}
+    result = []
+    for field in dict.fromkeys(candidates):
+        if field not in _QUESTIONS:
+            continue
+        if field in already_clear and field not in uncertain and field not in {"features"}:
+            continue
+        question = _question(field)
+        linked = [item["id"] for item in findings if item["field"] == field and item["status"] == "needs_review"]
+        question["linked_finding_ids"] = linked
+        result.append(question)
+    result.sort(key=lambda item: (item["priority"], item["field"]))
+    return result[:10]
+
 def analyse(text: str) -> dict:
     """Analyse a client request and return a backward-compatible structured draft."""
     if not isinstance(text, str):
@@ -308,12 +358,16 @@ def analyse(text: str) -> dict:
             "summary": {"supported": 0, "needs_review": 0, "excluded": 0, "missing": len(_REQUIRED)},
             "readiness": {"score": 0, "covered": 0, "total": len(_REQUIRED),
                           "label": "Brief coverage", "method": "Share of tracked brief areas with recognised evidence."},
-            "brief_status": "draft_for_human_review", "engine_version": "2.0.0"}
+            "brief_status": "draft_for_human_review", "engine_version": "2.1.0", "project_overview": {"title": "Project type needs confirmation", "description": "No request was supplied.", "objectives": [], "assumptions": [], "risks": [], "in_scope": [], "out_of_scope": [], "to_confirm": [], "context_notes": []}}
 
     findings = _extract(text)
     project_type = _project_type(text)
     conflicts = _conflicts(findings)
     seen = {item["field"] for item in findings}
+    # A recognised product capability is evidence that the request contains
+    # feature scope; do not require the literal word "features".
+    if any(item["field"] in _FEATURES and item["status"] in {"supported", "needs_review", "excluded"} for item in findings):
+        seen.add("features")
     required = dict(_REQUIRED)
     if project_type in {"website", "ecommerce"}:
         required = {"pages": "Pages", **required}
@@ -324,22 +378,42 @@ def analyse(text: str) -> dict:
     readiness_total = len(tracked_fields)
     readiness_score = round(100 * len(covered_fields) / readiness_total) if readiness_total else 0
 
-    wanted = [gap["field"] for gap in gaps]
-    wanted.extend(item["field"] for item in findings if item["status"] == "needs_review" and item["field"] in _QUESTIONS)
-    if project_type == "unknown":
-        wanted.append("scope")
-    if conflicts:
-        wanted.append("features")
-    questions = []
-    for field in dict.fromkeys(wanted):
-        if field in _QUESTIONS:
-            question = _question(field)
-            related = [item["id"] for item in findings if item["field"] == field and item["status"] == "needs_review"]
-            question["linked_finding_ids"] = related
-            questions.append(question)
-    questions.sort(key=lambda item: (item["priority"], item["field"]))
+    questions = _contextual_questions(text, findings, gaps, project_type, conflicts)
 
     counts = {status: sum(item["status"] == status for item in findings) for status in ("supported", "needs_review", "excluded")}
+    # Build a conservative, human-readable overview from extracted evidence.
+    # This is deliberately descriptive: it does not invent requirements.
+    project_label = {
+        "website": "Website", "ecommerce": "E-commerce website",
+        "mobile_app": "Mobile application", "desktop_app": "Desktop application",
+        "web_app": "Web application", "api": "API service", "software": "Software project",
+        "design": "Design project", "unknown": "Project type needs confirmation",
+    }.get(project_type, "Project type needs confirmation")
+    supported_features = [item["label"] for item in findings
+                          if item["field"] in _FEATURES and item["status"] == "supported"]
+    excluded_features = [item["label"] for item in findings
+                         if item["field"] in _FEATURES and item["status"] == "excluded"]
+    review_items = [item for item in findings if item["status"] == "needs_review"]
+    objectives = []
+    if supported_features:
+        objectives.append("Include the explicitly requested capabilities: " + ", ".join(dict.fromkeys(supported_features)) + ".")
+    if excluded_features:
+        objectives.append("Keep these capabilities out of the agreed scope: " + ", ".join(dict.fromkeys(excluded_features)) + ".")
+    assumptions = []
+    if project_type != "unknown":
+        assumptions.append(f"The primary deliverable is a {project_label.lower()}, based on the wording provided.")
+    if not any(item["field"] == "content_owner" for item in findings):
+        assumptions.append("Content, images and brand assets have not yet been assigned to a provider.")
+    risks = []
+    if any(item["field"] == "deadline" for item in review_items):
+        risks.append("The timing expectation is not measurable; delivery planning may be unreliable until a date is agreed.")
+    if conflicts:
+        risks.append("Conflicting scope statements need client resolution before estimation or implementation.")
+    if any(item["field"] == "none" for item in findings):
+        risks.append("Some request wording was not recognised by the rule catalogue and may contain unextracted requirements.")
+    if not any(item["field"] == "acceptance" for item in findings):
+        risks.append("No acceptance criteria were supplied, so completion cannot yet be objectively verified.")
+
     notice = "Rule-based draft, not a final specification. Verify every finding and resolve all questions with the client."
     if not findings:
         notice = "No known patterns matched. This does not mean the request has no requirements; review it manually."
@@ -354,7 +428,20 @@ def analyse(text: str) -> dict:
         "readiness": {"score": readiness_score, "covered": len(covered_fields),
                       "total": readiness_total, "label": "Brief coverage",
                       "method": "Share of tracked brief areas with recognised evidence. This is not an AI confidence score or client approval."},
-        "brief_status": "draft_for_human_review", "engine_version": "2.0.0",
+        "project_overview": {
+            "title": project_label,
+            "description": (f"The request appears to be for a {project_label.lower()}. "
+                            + ("The following scope signals were recognised." if supported_features else "The exact deliverable and scope still need confirmation.")),
+            "objectives": objectives,
+            "assumptions": assumptions,
+            "risks": risks,
+            "in_scope": list(dict.fromkeys(supported_features)),
+            "out_of_scope": list(dict.fromkeys(excluded_features)),
+            "to_confirm": [item["label"] + ": " + item["evidence"] for item in review_items],
+            "context_notes": [item["evidence"] for item in findings if item["field"] == "none" and item["status"] == "context_only"],
+        },
+        "analysis_quality": {"method": "evidence-first rules", "limitations": "Phrase-based extraction can miss paraphrases and domain-specific meaning. Enable AI-assisted review for semantic interpretation; verify all output."},
+        "brief_status": "draft_for_human_review", "engine_version": "2.1.0",
     }
 
 

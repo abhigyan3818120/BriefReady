@@ -167,7 +167,7 @@ def test_summary_counts_match_findings():
 def test_api_project_type_and_engine_version_are_returned():
     result = analyse("Develop an Android app.")
     assert result["project_type"] == "mobile_app"
-    assert result["engine_version"] == "2.0.0"
+    assert result["engine_version"] == "2.1.0"
 
 
 def test_tentative_coordinated_features_remain_unclear():
@@ -235,3 +235,56 @@ def test_readiness_handles_empty_request():
     assert readiness["score"] == 0
     assert readiness["covered"] == 0
     assert readiness["total"] > 0
+
+
+def test_feature_evidence_counts_toward_feature_coverage():
+    result = analyse("Build a website quickly. It should show our menu.")
+    assert result["readiness"]["covered"] >= 2  # feature scope + vague deadline are recognised
+    assert result["readiness"]["total"] == result["readiness"]["covered"] + result["summary"]["missing"]
+
+
+def test_project_overview_is_grounded_in_extracted_evidence():
+    result = analyse("Build a modern website quickly. Show our menu. Do not include online ordering.")
+    overview = result["project_overview"]
+    assert overview["title"] == "Website"
+    assert any("Menu display" in item for item in overview["objectives"])
+    assert any("Online ordering" in item for item in overview["objectives"])
+    assert any("acceptance criteria" in item.lower() for item in overview["risks"])
+
+
+def test_contextual_discovery_questions_are_prioritised_and_capped():
+    result = analyse("Build a modern website for a café. Show the menu but exclude online ordering.")
+    fields = {question["field"] for question in result["questions"]}
+    assert "audience" in fields
+    assert "responsive" in fields
+    assert "acceptance" in fields
+    assert len(result["questions"]) <= 10
+
+
+def test_project_overview_separates_scope_and_context():
+    result = analyse("The café opened in 2020. Build a website with a menu, but no online ordering.")
+    overview = result["project_overview"]
+    assert overview["in_scope"] == ["Menu display"]
+    assert overview["out_of_scope"] == ["Online ordering"]
+    assert overview["context_notes"] == ["The café opened in 2020"]
+
+
+def test_ai_evidence_validator_maps_repeated_quotes_to_distinct_spans():
+    from llm_service import _validate_and_normalise
+
+    source = "add a gallery. Later, add a gallery to the homepage."
+    payload = {
+        "project_summary": "Gallery website", "objectives": [],
+        "requirements": [
+            {"requirement": "Gallery section", "category": "feature", "status": "explicit",
+             "evidence": "add a gallery", "rationale": "First request."},
+            {"requirement": "Homepage gallery", "category": "feature", "status": "explicit",
+             "evidence": "add a gallery", "rationale": "Repeated request."},
+        ],
+        "assumptions": [], "risks": [], "clarification_questions": [],
+    }
+    result = _validate_and_normalise(payload, source)
+    assert len(result["requirements"]) == 2
+    spans = [(item["source_start"], item["source_end"]) for item in result["requirements"]]
+    assert spans[0] != spans[1]
+    assert all(source[start:end] == "add a gallery" for start, end in spans)

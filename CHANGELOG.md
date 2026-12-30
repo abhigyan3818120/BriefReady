@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.7.0 — Evidence-led brief intelligence upgrade
+- Added a structured project snapshot with a conservative project-type description, recognised scope signals, explicit exclusions, assumptions to validate and potential delivery risks.
+- Corrected brief coverage aggregation so recognised feature evidence contributes to the Features area instead of leaving it falsely marked missing.
+- Kept coverage transparent: it measures tracked evidence coverage, not correctness, confidence or approval.
+- Added regression tests for feature coverage and evidence-grounded project snapshots.
+- Validation: Python compilation and JavaScript syntax checks passed; 40 rule/database tests passed. Full Flask application tests could not run because Flask is unavailable in the build environment.
+
 ## v2.4 — Editorial frontend refresh
 - Reworked the landing page around the supplied BriefReady visual direction: warm paper canvas, forest-green promise panel, lime accents and editorial typography.
 - Rebuilt the workspace capture area with clearer input hierarchy, original-wording guidance, character count and sample-request action.
@@ -47,3 +54,14 @@ This release has not completed full Flask integration tests, external security r
 - Detect non-JSON and incomplete API responses instead of rendering misleading zero-value results.
 - Improve project-type recognition when descriptive words appear between the article and artefact (for example, “build a modern website”).
 - Add regression coverage for anonymous analysis and the protected workspace endpoint.
+
+
+## v2.8.0 — Evidence-led brief quality upgrade
+
+- Expanded deterministic discovery for SEO and responsive requirements.
+- Added a prioritised, capped discovery-question agenda for audience, acceptance, content, hosting, security and project-specific gaps.
+- Added explicit in-scope, out-of-scope, items-to-confirm and context-only sections to the project snapshot.
+- Improved the AI analyst instructions for workflows, constraints, dependencies, contradictions and non-duplicative questions.
+- Fixed repeated-quote evidence offsets in AI validation so repeated phrases can point to distinct source occurrences.
+- Updated Render and Docker installation to include the OpenAI client dependency.
+- Added regression tests for discovery questions, scope separation and repeated evidence.

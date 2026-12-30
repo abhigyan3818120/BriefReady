@@ -16,7 +16,7 @@ def test_analyse_accepts_valid_json(client):
     payload = response.get_json()
     assert payload["ok"] is True
     assert payload["findings"]
-    assert payload["engine_version"] == "2.0.0"
+    assert payload["engine_version"] == "2.1.0"
     assert payload["request_id"]
 
 

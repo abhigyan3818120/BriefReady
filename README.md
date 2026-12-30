@@ -59,7 +59,7 @@ briefready_review/
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r requirements-llm.txt
 python app.py
 ```
 
@@ -68,7 +68,7 @@ Open `http://127.0.0.1:5000`.
 ## Tests and quality checks
 
 ```powershell
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt -r requirements-llm.txt
 python -m pytest -q
 python tools/evaluate.py
 python -m compileall -q .
@@ -117,7 +117,7 @@ Unexpected server errors are logged with a request ID; internal exception detail
 
 A Render blueprint is included in `render.yaml`; a non-root Docker image and health check are included in `Dockerfile`.
 
-- Build command: `pip install -r requirements.txt`
+- Build command: `pip install -r requirements.txt -r requirements-llm.txt`
 - Start command: `gunicorn --workers 2 --timeout 35 --access-logfile - --error-logfile - wsgi:app`
 - Set `OPENAI_API_KEY` only as a server-side secret if hybrid analysis is enabled.
 - Set `RATELIMIT_STORAGE_URI` to a managed Redis URL in production. The default `memory://` store is per-process and is not suitable for multi-worker or multi-instance enforcement.
@@ -165,7 +165,7 @@ The application now includes a first-party web workspace in addition to the anal
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r requirements-llm.txt
 python app.py
 ```
 

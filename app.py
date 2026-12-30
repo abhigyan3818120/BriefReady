@@ -38,7 +38,7 @@ from llm_service import analyse_with_openai, is_configured
 
 MAX_CHARS = 5000
 MAX_CONTENT_BYTES = 32 * 1024
-API_VERSION = "2.3.0"
+API_VERSION = "2.8.0"
 
 app = Flask(__name__)
 app.config.update(
@@ -324,7 +324,7 @@ def health():
         service="briefready",
         status="healthy",
         api_version=API_VERSION,
-        engine_version="2.3.0",
+        engine_version="2.1.0",
         llm_available=is_configured(),
     )
 
