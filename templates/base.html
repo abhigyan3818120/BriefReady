@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f4f2e9">
   <meta name="description" content="BriefReady turns vague client requests into evidence-led project briefs, clear questions and better decisions.">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="briefready-authenticated" content="{{ 'true' if current_user else 'false' }}">
   <title>{% block title %}BriefReady{% endblock %} · Less guessing. More getting it right.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

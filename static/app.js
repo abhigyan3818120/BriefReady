@@ -10,6 +10,7 @@
   const sample = document.querySelector('#use-sample');
   const llmToggle = document.querySelector('#use-llm');
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const isAuthenticated = document.querySelector('meta[name="briefready-authenticated"]')?.content === 'true';
   let latest = null;
   const sampleText = 'The café has been operating for five years. Build a modern website for my café quickly. It should show our menu and let customers contact us. Do not include online ordering.';
 
@@ -59,13 +60,23 @@
     form.classList.add('is-analysing');
     results.hidden = true;
     try {
-      const response = await fetch('/api/workspace/analyse', {
+      const endpoint = isAuthenticated ? '/api/workspace/analyse' : '/api/analyse';
+      const headers = { 'Content-Type': 'application/json' };
+      if (isAuthenticated) headers['X-CSRF-Token'] = csrf;
+      const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+        headers,
         body: JSON.stringify({ request_text: input.value, use_llm: Boolean(llmToggle?.checked) })
       });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || 'Analysis failed. Please try again.');
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('The server returned a page instead of analysis data. Refresh the page and try again.');
+      }
+      const payload = await response.json();
+      if (!response.ok || payload.ok === false) throw new Error(payload.message || 'Analysis failed. Please try again.');
+      if (!Array.isArray(payload.findings) || !payload.readiness || !Array.isArray(payload.questions)) {
+        throw new Error('The analysis response was incomplete. Please refresh and try again.');
+      }
       latest = payload;
       render(payload);
     } catch (err) {
@@ -191,10 +202,16 @@
     }
     results.append(make('p', 'review-warning', 'A strong brief is a starting point, not an approval. Verify every finding with the client before confirming project scope.'));
 
-    const save = make('button', 'button', 'Save this brief ↗');
-    save.type = 'button';
-    save.addEventListener('click', () => saveBrief(save));
-    results.append(save);
+    if (isAuthenticated) {
+      const save = make('button', 'button', 'Save this brief ↗');
+      save.type = 'button';
+      save.addEventListener('click', () => saveBrief(save));
+      results.append(save);
+    } else {
+      const signIn = make('a', 'button', 'Sign in to save this brief ↗');
+      signIn.href = '/login';
+      results.append(signIn);
+    }
     results.hidden = false;
     results.setAttribute('aria-live', 'polite');
     results.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });

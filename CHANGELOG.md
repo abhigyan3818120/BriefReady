@@ -37,3 +37,13 @@ This release has not completed full Flask integration tests, external security r
 - Kept clarification-question rendering compatible with both `text` and `question` keys in the live UI and saved brief detail.
 - Added regression tests for readiness calculation and empty requests.
 - Validation: Python compilation and JavaScript syntax checks passed; 38 rule/database tests passed. Full Flask integration tests remain unverified because Flask is not installed in this build environment.
+
+
+## v2.6.1 — Public landing-page analysis fix
+
+- Route anonymous landing-page analysis to the public JSON endpoint instead of the login-protected workspace endpoint.
+- Keep authenticated workspace analysis on its CSRF-protected endpoint.
+- Show a sign-in link rather than a broken save action for anonymous visitors.
+- Detect non-JSON and incomplete API responses instead of rendering misleading zero-value results.
+- Improve project-type recognition when descriptive words appear between the article and artefact (for example, “build a modern website”).
+- Add regression coverage for anonymous analysis and the protected workspace endpoint.

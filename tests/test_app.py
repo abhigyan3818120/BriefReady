@@ -100,3 +100,30 @@ def test_health_does_not_expose_api_key(client):
     payload = response.get_json()
     assert payload["status"] == "healthy"
     assert "OPENAI_API_KEY" not in response.get_data(as_text=True)
+
+
+def test_public_landing_page_analysis_works_without_login(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert 'name="briefready-authenticated" content="false"' in page.get_data(as_text=True)
+
+    response = client.post(
+        "/api/analyse",
+        json={"request_text": "Build a modern website for my café. Show our menu and let customers contact us. Do not include online ordering."},
+    )
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["findings"]
+    assert payload["readiness"]["total"] > 0
+    assert any(item["field"] == "menu" for item in payload["findings"])
+    assert any(item["field"] == "ordering" and item["status"] == "excluded" for item in payload["findings"])
+
+
+def test_workspace_analysis_requires_login_but_public_analysis_does_not(client):
+    protected = client.post("/api/workspace/analyse", json={"request_text": "Build a website."})
+    assert protected.status_code in (301, 302)
+    assert "/login" in protected.headers["Location"]
+
+    public = client.post("/api/analyse", json={"request_text": "Build a website."})
+    assert public.status_code == 200
+    assert public.is_json

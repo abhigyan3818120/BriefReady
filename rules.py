@@ -214,7 +214,7 @@ def _project_type(text: str) -> str:
         for match in re.finditer(pattern, text, I):
             prefix = text[max(0, match.start() - 80):match.start()]
             mentions.append(kind)
-            direct_request = re.search(r"\b(?:build|create|make|design|develop|deliver|need|want)\s+(?:a|an|the|me|us)?\s*$", prefix, I)
+            direct_request = re.search(r"\b(?:build|create|make|design|develop|deliver|need|want)\s+(?:a|an|the|me|us)?(?:\s+\w+){0,3}\s*$", prefix, I)
             coordinated_target = re.search(r"\b(?:and|or)\s+(?:a|an|the)\s*$", prefix, I)
             if direct_request or coordinated_target:
                 direct.append(kind)
