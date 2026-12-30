@@ -1,46 +1,44 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BriefReady: turn client messages into clear briefs</title>
-<link rel="stylesheet" href="/static/style.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f1e9"><meta name="description" content="Turn client conversations into clear, reviewable project briefs.">
+  <title>BriefReady — Make the brief make sense.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-  <h1>BriefReady</h1>
-  <p>Turn an informal client message into a brief you can check line by line, without inventing requirements.</p>
-</header>
-<main>
-  <section>
-    <label for="request"><h2>Client request</h2></label>
-    <textarea id="request" rows="6" maxlength="{{ max_chars }}" placeholder="Paste one message from your client"></textarea>
-    <p class="hint">Your text is sent to our server for analysis. Don't paste passwords, payment data or confidential material. <span id="count"></span></p>
-    <button id="analyse">Analyse request</button>
-    <button id="example" class="quiet">Use example</button>
-    <p id="message" role="status"></p>
-  </section>
-  <div id="results" hidden>
-    <p id="notice"></p>
-    <section id="conflictPanel" hidden aria-live="polite"><h2>Conflicting instructions</h2><ul id="conflicts"></ul><p class="hint">BriefReady will not choose between conflicting instructions. Confirm the decision with the client.</p></section>
-    <div class="side">
-      <section><h2>Original request</h2><p id="original"></p></section>
-      <section><h2>Review</h2><div id="findings"></div></section>
-    </div>
-    <section>
-      <h2>Draft brief</h2>
-      <label>Goal<textarea id="goal" rows="2"></textarea></label>
-      <label>Deliverables and stated details<textarea id="deliverables" rows="4"></textarea></label>
-      <label>Exclusions<textarea id="constraints" rows="2"></textarea></label>
-      <label>Unresolved<textarea id="unresolved" rows="4"></textarea></label>
-      <h2>Deliverables checklist</h2>
-      <label>One item per line<textarea id="checklist" rows="6"></textarea></label>
-      <button id="copyBrief">Copy brief</button>
+<div class="site-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="BriefReady home"><span class="brand-symbol">b<span>r</span>.</span><span class="brand-name">briefready<small>PROJECT CLARITY, BUILT IN.</small></span></a>
+    <nav class="nav-meta"><span class="live-mark"></span> WORKSPACE <i></i> ROUND 02</nav>
+    <a class="top-cta" href="#workspace">Get to the brief <b>↘</b></a>
+  </header>
+  <main id="workspace">
+    <section class="hero">
+      <div class="hero-main"><p class="kicker"><span>01</span> THE FIRST STEP TO GREAT WORK</p><h1>Less guessing.<br><em>More getting it</em><br>right<span class="hero-period">.</span></h1><p class="hero-lede">Good work doesn't start with a task list. It starts with understanding what was actually asked.</p><div class="hero-proof"><span class="proof-star">✳</span><span>Turn the messy message into a brief your team can move on.</span></div></div>
+      <aside class="hero-side"><div class="side-top"><span>THE BRIEFREADY PROMISE</span><span>NO. 001</span></div><div class="side-graphic"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core">BR<span>↗</span></div><span class="orbit-label label-a">WHAT'S CLEAR</span><span class="orbit-label label-b">WHAT'S MISSING</span><span class="orbit-label label-c">WHAT'S NEXT</span></div><p>We organise what was said.<br><strong>We never make up what wasn't.</strong></p><div class="side-bottom"><span>CLARITY IS A DELIVERABLE.</span><span>✳</span></div></aside>
     </section>
-    <section><h2>Questions to ask</h2><ol id="questions"></ol><button id="copyQuestions">Copy questions</button></section>
-    <p class="hint" id="savedStatus" aria-live="polite">Your draft is saved in this browser after analysis.</p>
-  </div>
-</main>
-<script src="/static/app.js"></script>
-</body>
-</html>
+    <section class="work-intro"><div><p class="kicker"><span>02</span> YOUR WORKSPACE</p><h2>Start with the<br><em>raw request.</em></h2></div><p>Paste the message as it came in. Keep the original wording intact. We'll separate the signal from the assumptions.</p></section>
+    <section class="request-card" aria-labelledby="request-heading">
+      <div class="card-topline"><div class="card-title"><span class="number-tag">A / INPUT</span><h2 id="request-heading">What did the client say?</h2></div><span class="micro-label">PASTE. DON'T POLISH.</span></div>
+      <label class="sr-only" for="request">Paste the client's request</label><textarea id="request" rows="6" maxlength="{{ max_chars }}" placeholder="“We need a website for our café. Something modern, with a menu and a way for people to get in touch…”"></textarea>
+      <div class="input-bottom"><p class="privacy-note"><span>↳</span> Original wording stays yours. Please leave out passwords, payment data and confidential details. <b id="count">0 characters.</b></p><div class="input-actions"><button id="example" class="button button-ghost" type="button">Use a sample <span>↗</span></button><button id="analyse" class="button button-primary" type="button">Make sense of it <span>↗</span></button></div></div><p id="message" class="message" role="status" aria-live="polite"></p>
+    </section>
+    <div class="method-strip"><span>THE METHOD</span><b>01&nbsp; Capture</b><i>→</i><b>02&nbsp; Clarify</b><i>→</i><b>03&nbsp; Confirm</b><i>→</i><b>04&nbsp; Get moving</b></div>
+    <div id="results" hidden>
+      <div class="results-heading"><div><p class="kicker"><span>03</span> THE CLARITY REPORT</p><h2>Here's what we <em>know.</em></h2></div><p id="notice" class="results-notice"></p></div>
+      <section id="conflictPanel" class="conflict-panel" hidden aria-live="polite"><div class="conflict-symbol">!</div><div><p class="kicker">HOLD UP / CLIENT DECISION NEEDED</p><h2>Two instructions don't agree.</h2><p>These statements point in different directions. Don't guess which one wins—take it back to the client.</p><ul id="conflicts"></ul><strong class="conflict-close">Resolve this before scope is signed off.</strong></div></section>
+      <div class="analysis-grid"><section class="report-card source-card"><div class="card-topline"><span class="number-tag">SOURCE / ORIGINAL</span><span class="mini-stamp">AS RECEIVED</span></div><h3>The client's words.</h3><blockquote id="original" class="original-quote"></blockquote><div class="source-foot"><span class="live-mark"></span> ORIGINAL REQUEST PRESERVED</div></section><section class="report-card findings-card"><div class="card-topline"><span class="number-tag">REVIEW / FINDINGS</span><span class="mini-stamp">HUMAN REVIEW</span></div><h3>What we picked up.</h3><div id="findings" class="findings-content"></div></section></div>
+      <section class="brief-card"><div class="brief-head"><div><p class="kicker"><span>04</span> THE WORKING DOCUMENT</p><h2>Make it <em>official.</em></h2><p>Edit the draft. Keep open decisions visible. Share only when it reflects what the client agreed to.</p></div><span class="edit-seal">✳ &nbsp; YOURS TO EDIT</span></div>
+        <div class="brief-fields"><label class="field field-goal"><span class="field-label"><b>01</b> The objective</span><textarea id="goal" rows="2" placeholder="What are we trying to achieve?"></textarea></label><label class="field field-deliverables"><span class="field-label"><b>02</b> Deliverables & stated details</span><textarea id="deliverables" rows="5" placeholder="What the client explicitly asked for…"></textarea></label><label class="field field-constraints"><span class="field-label"><b>03</b> Out of scope</span><textarea id="constraints" rows="3" placeholder="What is explicitly not wanted…"></textarea></label><label class="field field-unresolved"><span class="field-label"><b>04</b> Still to decide</span><textarea id="unresolved" rows="5" placeholder="What needs client confirmation…"></textarea></label></div>
+        <div class="checklist-block"><div class="checklist-head"><div><p class="kicker">THE HANDOFF</p><h3>Deliverables checklist</h3></div><span class="micro-label">ONE ITEM PER LINE</span></div><label class="sr-only" for="checklist">Deliverables checklist</label><textarea id="checklist" rows="5" placeholder="[ ] Confirm each deliverable with the client"></textarea></div>
+        <div class="brief-footer"><p class="save-status" id="savedStatus" aria-live="polite"><span class="live-mark"></span> Draft saved on this device after analysis.</p><button id="copyBrief" class="button button-primary" type="button">Copy the brief <span>↗</span></button></div>
+      </section>
+      <section class="questions-card"><div class="questions-head"><div><p class="kicker"><span>05</span> THE NEXT CONVERSATION</p><h2>Ask better <em>questions.</em></h2><p>Clear these up now. Save the awkward surprises for never.</p></div><button id="copyQuestions" class="button button-outline" type="button">Copy questions ↗</button></div><ol id="questions" class="question-list"></ol></section>
+    </div>
+  </main>
+  <footer class="footer"><a class="footer-brand" href="/">briefready<span>.</span></a><span>GOOD WORK STARTS WITH A GOOD BRIEF.</span><span>MADE BY GILHERIS · IIITV-ICD</span></footer>
+</div><script src="/static/app.js"></script>
+</body></html>
