@@ -22,6 +22,7 @@
   </section>
   <div id="results" hidden>
     <p id="notice"></p>
+    <section id="conflictPanel" hidden aria-live="polite"><h2>Conflicting instructions</h2><ul id="conflicts"></ul><p class="hint">BriefReady will not choose between conflicting instructions. Confirm the decision with the client.</p></section>
     <div class="side">
       <section><h2>Original request</h2><p id="original"></p></section>
       <section><h2>Review</h2><div id="findings"></div></section>
@@ -37,6 +38,7 @@
       <button id="copyBrief">Copy brief</button>
     </section>
     <section><h2>Questions to ask</h2><ol id="questions"></ol><button id="copyQuestions">Copy questions</button></section>
+    <p class="hint" id="savedStatus" aria-live="polite">Your draft is saved in this browser after analysis.</p>
   </div>
 </main>
 <script src="/static/app.js"></script>
