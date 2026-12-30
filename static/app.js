@@ -129,7 +129,8 @@
       ['Items requiring a decision', overviewData.to_confirm],
       ['Context from the request', overviewData.context_notes],
       ['Assumptions to confirm', overviewData.assumptions],
-      ['Potential delivery risks', overviewData.risks]
+      ['Potential delivery risks', overviewData.risks],
+      ['Checks worth discussing · not agreed scope', overviewData.suggested_checks]
     ].forEach(([heading, values]) => {
       if (!Array.isArray(values) || !values.length) return;
       overview.append(make('h4', '', heading));
@@ -175,15 +176,30 @@
       const panel = make('section', 'ai-panel');
       panel.append(make('div', 'step', 'OPTIONAL AI-ASSISTED REVIEW'));
       panel.append(make('h3', '', 'A broader interpretation'));
+      if (ai.project_type || ai.domain) panel.append(make('p', 'ai-item', `Project type: ${ai.project_type || 'Unclear'} · Domain: ${ai.domain || 'Unclear'}`));
       if (ai.project_summary) panel.append(make('p', 'ai-summary', ai.project_summary));
       const sections = [
+        ['Likely deliverables · verify', ai.deliverables],
         ['Objectives', ai.objectives],
+        ['User groups', ai.user_groups],
+        ['Supported workflows', ai.workflows],
+        ['Business rules', ai.business_rules],
+        ['Data and information', ai.data_and_information],
+        ['Integrations', ai.integrations],
+        ['Constraints', ai.constraints],
+        ['Explicitly out of scope', ai.out_of_scope],
+        ['Quality requirements · verify these', ai.non_functional_requirements],
+        ['Dependencies to confirm', ai.dependencies],
+        ['Acceptance checks to confirm', ai.acceptance_criteria],
+        ['Possible delivery stages · confirm', ai.delivery_stages],
+        ['Open decisions', ai.open_decisions],
         ['Model-suggested requirements · verify these', (ai.requirements || []).map((r) => {
           if (typeof r === 'string') return r;
           return [r.requirement, normalise(r.status), r.evidence ? `Evidence: “${r.evidence}”` : ''].filter(Boolean).join(' — ');
         })],
         ['Assumptions to validate', ai.assumptions],
-        ['Potential risks', ai.risks]
+        ['Potential risks', ai.risks],
+        ['AI-suggested clarification questions', (ai.clarification_questions || []).map((q) => `${q.priority || 'P2'} · ${q.text || ''}${q.why_it_matters ? ` — ${q.why_it_matters}` : ''}`)]
       ];
       sections.forEach(([heading, values]) => {
         if (!Array.isArray(values) || !values.length) return;
@@ -214,6 +230,9 @@
       const row = make('div', 'question-row');
       row.append(make('span', '', String(index + 1).padStart(2, '0')));
       row.append(make('p', '', typeof question === 'string' ? question : (question.text || question.question || 'Review this question')));
+      if (typeof question === 'object' && question.why_it_matters) {
+        row.append(make('small', 'question-reason', question.why_it_matters));
+      }
       questions.append(row);
     });
     if (!questionsList.length) questions.append(make('p', 'muted', 'No clarification questions were returned.'));

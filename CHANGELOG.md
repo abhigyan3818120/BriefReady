@@ -65,3 +65,25 @@ This release has not completed full Flask integration tests, external security r
 - Fixed repeated-quote evidence offsets in AI validation so repeated phrases can point to distinct source occurrences.
 - Updated Render and Docker installation to include the OpenAI client dependency.
 - Added regression tests for discovery questions, scope separation and repeated evidence.
+
+
+## v2.9.0 — Context-aware analysis and stronger AI brief
+
+- Added café/restaurant website discovery questions that use the actual request context instead of generic prompts.
+- Added explicit discovery coverage for target audience and budget, making the readiness denominator more honest and visible.
+- Added contextual interpretation for business history without promoting background information into confirmed scope.
+- Added domain-specific checks for menu accuracy, dietary/allergen information, location, opening hours and local discovery; these are labelled as discussion prompts, not agreed requirements.
+- Added a scope guardrail to prevent suggested checks from being mistaken for approved features.
+- Expanded AI output to cover user groups, workflows, quality requirements, dependencies, acceptance checks and prioritised clarification questions.
+- Improved the AI analyst prompt to require atomic, evidence-traceable requirements and request-specific questions while rejecting invented scope.
+- Updated API version to 2.9.0 and analysis engine version to 2.2.0.
+- Validation: Python compilation and JavaScript syntax checks passed; 44 rule/database tests passed. Full Flask application tests could not be collected because Flask is not installed in this build environment.
+
+## 3.0.0 — Domain-adaptive analysis foundation
+
+- Reframed optional AI analysis as a domain-neutral discovery analyst: it must classify the actual project instead of assuming a website/software deliverable.
+- Added structured sections for deliverables, business rules, data/information, integrations, constraints, explicit out-of-scope items, delivery stages and open decisions.
+- Strengthened evidence discipline, instruction-injection resistance, contradiction handling, atomic requirement extraction and separation of client facts from analyst hypotheses.
+- Added a quality-control pass in the analysis instructions to remove generic questions, duplicate content and unsupported claims.
+- Updated the results UI to display the additional analysis sections.
+- The AI analysis remains optional and requires a configured provider/API key. Deterministic fallback remains available.

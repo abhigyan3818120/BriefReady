@@ -38,7 +38,7 @@ from llm_service import analyse_with_openai, is_configured
 
 MAX_CHARS = 5000
 MAX_CONTENT_BYTES = 32 * 1024
-API_VERSION = "2.8.0"
+API_VERSION = "3.0.0"
 
 app = Flask(__name__)
 app.config.update(
@@ -146,7 +146,7 @@ def home():
     if getattr(g, "current_user", None):
         return redirect(url_for("dashboard"))
     try:
-        return render_template("index.html", max_chars=MAX_CHARS)
+        return render_template("index.html", max_chars=MAX_CHARS, llm_available=is_configured())
     except TemplateNotFound:
         # Backend-only distributions remain runnable without overwriting a
         # separately maintained frontend template.
@@ -324,7 +324,7 @@ def health():
         service="briefready",
         status="healthy",
         api_version=API_VERSION,
-        engine_version="2.1.0",
+        engine_version="2.2.0",
         llm_available=is_configured(),
     )
 

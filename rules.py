@@ -101,7 +101,8 @@ _PROJECT_TYPES = {
 }
 
 _REQUIRED = {
-    "features": "Features", "content_owner": "Content provider",
+    "features": "Features", "audience": "Target audience",
+    "budget": "Budget", "content_owner": "Content provider",
     "deadline": "Deadline", "acceptance": "Definition of done",
 }
 _QUESTIONS = {
@@ -114,13 +115,13 @@ _QUESTIONS = {
     "performance": ("P2", "By “fast”, do you mean quick delivery or a fast-loading product? Can you give a measurable target?", "The speed wording is ambiguous."),
     "budget": ("P2", "What budget range and currency should we plan within?", "No numeric budget was recognised."),
     "content_owner": ("P3", "Who will provide the final text, images, logo and other assets?", "Content ownership was not recognised."),
-    "acceptance": ("P3", "What must work for you to consider this project complete?", "No acceptance criteria were recognised."),
-    "style": ("P4", "Can you share a reference product or describe the visual style you prefer?", "The style wording is open to interpretation."),
+    "acceptance": ("P2", "What must work for you to consider this project complete?", "No acceptance criteria were recognised."),
+    "style": ("P2", "Can you share a reference product or describe the visual style you prefer?", "The style wording is open to interpretation."),
     "scale": ("P2", "What expected number of users or requests should the system support?", "The scale target is not measurable."),
     "audience": ("P1", "Who is the primary audience, and what are the most important things they need to accomplish?", "The target audience and their needs are not defined."),
     "responsive": ("P1", "Which devices and screen sizes must be supported, and are there any mobile-specific expectations?", "Device and responsive behaviour are not confirmed."),
     "seo": ("P3", "Are search visibility, page titles, metadata, local search and analytics part of the launch requirements?", "Search visibility requirements are not defined."),
-    "hosting": ("P2", "Who will provide the domain, hosting and deployment access, and who will maintain the product after launch?", "Hosting and operational ownership are not assigned."),
+    "hosting": ("P3", "Who will provide the domain, hosting and deployment access, and who will maintain the product after launch?", "Hosting and operational ownership are not assigned."),
     "integrations": ("P2", "Does this need to connect to any existing tools or services (for example, email, maps, booking or payment systems)?", "External system dependencies have not been identified."),
     "security": ("P1", "Will the product collect personal or sensitive data? If so, what access, privacy, retention and security rules apply?", "Data handling and security expectations are not defined."),
     "content_owner": ("P2", "Who will provide and approve the final text, photos, logo, menu or other content, and by when?", "Content and asset ownership are not assigned."),
@@ -306,9 +307,74 @@ def _conflicts(findings: list[dict]) -> list[dict]:
     return conflicts
 
 
-def _question(field: str) -> dict:
-    priority, text, reason = _QUESTIONS[field]
-    return {"field": field, "priority": priority, "text": text, "reason": reason}
+def _question(field: str, *, text: str | None = None, reason: str | None = None) -> dict:
+    priority, default_text, default_reason = _QUESTIONS[field]
+    return {
+        "field": field,
+        "priority": priority,
+        "text": text or default_text,
+        "reason": reason or default_reason,
+    }
+
+
+def _domain_question_overrides(text: str, project_type: str, findings: list[dict]) -> dict[str, tuple[str, str]]:
+    """Return grounded, domain-specific questions without treating suggestions as scope."""
+    lower = text.casefold()
+    overrides: dict[str, tuple[str, str]] = {}
+    is_cafe = bool(re.search(r"\b(?:café|cafe|coffee shop|coffeehouse|restaurant|eatery)\b", lower))
+    if project_type in {"website", "ecommerce", "web_app"} and is_cafe:
+        overrides.update({
+            "audience": (
+                "Is the site mainly for regular customers, first-time visitors, or both? What should each visitor be able to find or do?",
+                "Audience priorities determine the homepage content and the information visitors need first.",
+            ),
+            "pages": (
+                "For the first release, should the site have Home, Menu, About, Location/Hours and Contact pages, or a different page list? What content belongs on each?",
+                "The request names a website but does not define its page structure; this is needed to estimate content and build effort.",
+            ),
+            "contact_method": (
+                "When customers choose “contact us”, should they see the café's phone number, email, a contact form, WhatsApp, or a combination? Who receives and answers enquiries?",
+                "A contact invitation is present, but it does not identify the channel or who will handle incoming messages.",
+            ),
+            "style": (
+                "What does “modern” mean for this café: minimal and calm, bold and colourful, premium, or warm and neighbourhood-focused? Can you share 1–2 reference sites?",
+                "A visual adjective alone is not a usable design direction; examples help align expectations before design begins.",
+            ),
+            "deadline": (
+                "What calendar date is the website needed by, and is that a hard launch date or a preferred target?",
+                "“Quickly” cannot be converted into a delivery plan without a date and its flexibility.",
+            ),
+            "content_owner": (
+                "Who will supply and approve the menu names, descriptions, prices, food photos, café story, logo and opening hours? Who will update them later?",
+                "The menu is in scope, so content accuracy and ownership directly affect launch readiness and ongoing maintenance.",
+            ),
+            "acceptance": (
+                "At launch, what exact checks must pass—for example, every menu item and price is correct, contact details work, opening hours are visible, and the site works on mobile?",
+                "The team needs observable checks to know when the website is complete and ready to publish.",
+            ),
+            "responsive": (
+                "Should the menu and contact details be especially easy to use on phones, and are there any tablet or desktop layouts you want reviewed too?",
+                "Customers may visit from phones; device expectations should be confirmed rather than assumed.",
+            ),
+            "seo": (
+                "Should the site help nearby customers find the café through Google Search and Maps? If so, who will provide the address, business hours and Google Business Profile access?",
+                "Local discovery may matter to a café, but search and profile work should only be included if the client wants it.",
+            ),
+            "hosting": (
+                "Do you already own a domain and have a hosting provider, or should setup, deployment and ongoing maintenance be included in the project?",
+                "The request does not assign launch infrastructure or post-launch ownership.",
+            ),
+            "features": (
+                "Besides viewing the menu and contacting the café, are any other customer actions needed in the first release? Please confirm that online ordering remains excluded.",
+                "This confirms the minimum launch scope and protects the explicit online-ordering exclusion from being reintroduced accidentally.",
+            ),
+        })
+        if re.search(r"\b(?:five|5) years?\b", lower):
+            overrides["history"] = (
+                "Should the café's five-year history be featured on the About page, or was that background information only? If featured, can you provide the story and approved photos?",
+                "The operating history is context, not an agreed content requirement; this checks whether it should influence the website content.",
+            )
+    return overrides
 
 
 def _contextual_questions(text: str, findings: list[dict], gaps: list[dict], project_type: str, conflicts: list[dict]) -> list[dict]:
@@ -318,11 +384,11 @@ def _contextual_questions(text: str, findings: list[dict], gaps: list[dict], pro
     candidates.extend(item["field"] for item in findings if item["status"] == "needs_review" and item["field"] in _QUESTIONS)
     if project_type == "unknown":
         candidates.append("scope")
-    if conflicts:
+    if conflicts or any(item["status"] == "excluded" and item["field"] in _FEATURES for item in findings):
         candidates.append("features")
     # High-value questions are relevant to almost every digital delivery, while
     # specialist questions are conditional on the project wording.
-    candidates.extend(["audience", "acceptance", "content_owner", "hosting", "security"])
+    candidates.extend(["audience", "budget", "acceptance", "content_owner", "hosting"])
     lower = text.lower()
     if project_type in {"website", "ecommerce", "web_app"}:
         candidates.append("responsive")
@@ -334,14 +400,22 @@ def _contextual_questions(text: str, findings: list[dict], gaps: list[dict], pro
     already_clear = {item["field"] for item in findings if item["status"] == "supported"}
     uncertain = {item["field"] for item in findings if item["status"] == "needs_review"}
     result = []
+    overrides = _domain_question_overrides(text, project_type, findings)
+    if "history" in overrides:
+        candidates.append("history")
     for field in dict.fromkeys(candidates):
-        if field not in _QUESTIONS:
+        if field not in _QUESTIONS and field not in overrides:
             continue
         if field in already_clear and field not in uncertain and field not in {"features"}:
             continue
-        question = _question(field)
+        custom = overrides.get(field)
+        if field in _QUESTIONS:
+            question = _question(field, text=custom[0], reason=custom[1]) if custom else _question(field)
+        else:
+            question = {"field": field, "priority": "P3", "text": custom[0], "reason": custom[1]}
         linked = [item["id"] for item in findings if item["field"] == field and item["status"] == "needs_review"]
         question["linked_finding_ids"] = linked
+        question["why_it_matters"] = question.pop("reason")
         result.append(question)
     result.sort(key=lambda item: (item["priority"], item["field"]))
     return result[:10]
@@ -358,7 +432,7 @@ def analyse(text: str) -> dict:
             "summary": {"supported": 0, "needs_review": 0, "excluded": 0, "missing": len(_REQUIRED)},
             "readiness": {"score": 0, "covered": 0, "total": len(_REQUIRED),
                           "label": "Brief coverage", "method": "Share of tracked brief areas with recognised evidence."},
-            "brief_status": "draft_for_human_review", "engine_version": "2.1.0", "project_overview": {"title": "Project type needs confirmation", "description": "No request was supplied.", "objectives": [], "assumptions": [], "risks": [], "in_scope": [], "out_of_scope": [], "to_confirm": [], "context_notes": []}}
+            "brief_status": "draft_for_human_review", "engine_version": "2.2.0", "project_overview": {"title": "Project type needs confirmation", "description": "No request was supplied.", "objectives": [], "assumptions": [], "risks": [], "in_scope": [], "out_of_scope": [], "to_confirm": [], "context_notes": []}}
 
     findings = _extract(text)
     project_type = _project_type(text)
@@ -420,6 +494,31 @@ def analyse(text: str) -> dict:
     elif any(item["field"] == "none" for item in findings):
         notice += " Some wording was not recognised by the current catalogue; review it manually."
 
+    # These are discovery prompts, not asserted requirements. They are intentionally
+    # separated from confirmed scope so the tool never silently expands the project.
+    suggested_checks = []
+    lower_text = text.casefold()
+    if project_type in {"website", "ecommerce", "web_app"}:
+        suggested_checks.extend([
+            "Confirm the page list, navigation and content required for each page.",
+            "Confirm mobile and desktop behaviour, including menu readability and tap targets.",
+            "Confirm who can update content after launch and whether an editing interface is needed.",
+            "Define launch checks for links, forms, content accuracy, accessibility and supported browsers.",
+        ])
+    if re.search(r"\b(?:café|cafe|coffee shop|coffeehouse|restaurant|eatery)\b", lower_text):
+        suggested_checks.extend([
+            "Validate menu item names, prices, categories and any dietary/allergen information before publication.",
+            "Confirm whether location, opening hours, directions and local search information belong in the launch scope.",
+        ])
+    is_cafe_website = project_type == "website" and bool(re.search(r"\b(?:café|cafe|coffee shop|coffeehouse|restaurant|eatery)\b", text, I))
+    has_menu_scope = any(item["field"] == "menu" and item["status"] == "supported" for item in findings)
+    project_description = (
+        f"The request appears to be for a {project_label.lower()}. "
+        + ("The following scope signals were recognised." if supported_features else "The exact deliverable and scope still need confirmation.")
+    )
+    if is_cafe_website and has_menu_scope:
+        project_description += " The stated priority is to make the café's menu visible and give customers a way to contact the business; online ordering is explicitly excluded."
+
     return {
         "ok": True, "findings": findings, "gaps": gaps, "questions": questions,
         "conflicts": conflicts, "project_type": project_type,
@@ -430,21 +529,91 @@ def analyse(text: str) -> dict:
                       "method": "Share of tracked brief areas with recognised evidence. This is not an AI confidence score or client approval."},
         "project_overview": {
             "title": project_label,
-            "description": (f"The request appears to be for a {project_label.lower()}. "
-                            + ("The following scope signals were recognised." if supported_features else "The exact deliverable and scope still need confirmation.")),
+            "description": project_description,
             "objectives": objectives,
             "assumptions": assumptions,
             "risks": risks,
             "in_scope": list(dict.fromkeys(supported_features)),
             "out_of_scope": list(dict.fromkeys(excluded_features)),
             "to_confirm": [item["label"] + ": " + item["evidence"] for item in review_items],
-            "context_notes": [item["evidence"] for item in findings if item["field"] == "none" and item["status"] == "context_only"],
+            "context_notes": (
+                [item["evidence"] for item in findings if item["field"] == "none" and item["status"] == "context_only"]
+                + (["The café's operating history could support an About-page story, but publishing it is not yet an agreed requirement."]
+                   if re.search(r"\b(?:café|cafe|coffee shop|coffeehouse)\b", text, I) and re.search(r"\b(?:five|5) years?\b", text, I) else [])
+            ),
+            "suggested_checks": list(dict.fromkeys(suggested_checks)),
+            "scope_guardrail": "Suggested checks are discovery prompts only. They are not confirmed requirements and must not be estimated as agreed scope until the client approves them.",
         },
         "analysis_quality": {"method": "evidence-first rules", "limitations": "Phrase-based extraction can miss paraphrases and domain-specific meaning. Enable AI-assisted review for semantic interpretation; verify all output."},
-        "brief_status": "draft_for_human_review", "engine_version": "2.1.0",
+        "brief_status": "draft_for_human_review", "engine_version": "2.2.0",
     }
 
 
-def _question(field: str) -> dict:
-    priority, text, reason = _QUESTIONS[field]
-    return {"field": field, "priority": priority, "text": text, "reason": reason}
+def _question(field: str, *, text: str | None = None, reason: str | None = None) -> dict:
+    priority, default_text, default_reason = _QUESTIONS[field]
+    return {
+        "field": field,
+        "priority": priority,
+        "text": text or default_text,
+        "reason": reason or default_reason,
+    }
+
+
+def _domain_question_overrides(text: str, project_type: str, findings: list[dict]) -> dict[str, tuple[str, str]]:
+    """Return grounded, domain-specific questions without treating suggestions as scope."""
+    lower = text.casefold()
+    overrides: dict[str, tuple[str, str]] = {}
+    is_cafe = bool(re.search(r"\b(?:café|cafe|coffee shop|coffeehouse|restaurant|eatery)\b", lower))
+    if project_type in {"website", "ecommerce", "web_app"} and is_cafe:
+        overrides.update({
+            "audience": (
+                "Is the site mainly for regular customers, first-time visitors, or both? What should each visitor be able to find or do?",
+                "Audience priorities determine the homepage content and the information visitors need first.",
+            ),
+            "pages": (
+                "For the first release, should the site have Home, Menu, About, Location/Hours and Contact pages, or a different page list? What content belongs on each?",
+                "The request names a website but does not define its page structure; this is needed to estimate content and build effort.",
+            ),
+            "contact_method": (
+                "When customers choose “contact us”, should they see the café's phone number, email, a contact form, WhatsApp, or a combination? Who receives and answers enquiries?",
+                "A contact invitation is present, but it does not identify the channel or who will handle incoming messages.",
+            ),
+            "style": (
+                "What does “modern” mean for this café: minimal and calm, bold and colourful, premium, or warm and neighbourhood-focused? Can you share 1–2 reference sites?",
+                "A visual adjective alone is not a usable design direction; examples help align expectations before design begins.",
+            ),
+            "deadline": (
+                "What calendar date is the website needed by, and is that a hard launch date or a preferred target?",
+                "“Quickly” cannot be converted into a delivery plan without a date and its flexibility.",
+            ),
+            "content_owner": (
+                "Who will supply and approve the menu names, descriptions, prices, food photos, café story, logo and opening hours? Who will update them later?",
+                "The menu is in scope, so content accuracy and ownership directly affect launch readiness and ongoing maintenance.",
+            ),
+            "acceptance": (
+                "At launch, what exact checks must pass—for example, every menu item and price is correct, contact details work, opening hours are visible, and the site works on mobile?",
+                "The team needs observable checks to know when the website is complete and ready to publish.",
+            ),
+            "responsive": (
+                "Should the menu and contact details be especially easy to use on phones, and are there any tablet or desktop layouts you want reviewed too?",
+                "Customers may visit from phones; device expectations should be confirmed rather than assumed.",
+            ),
+            "seo": (
+                "Should the site help nearby customers find the café through Google Search and Maps? If so, who will provide the address, business hours and Google Business Profile access?",
+                "Local discovery may matter to a café, but search and profile work should only be included if the client wants it.",
+            ),
+            "hosting": (
+                "Do you already own a domain and have a hosting provider, or should setup, deployment and ongoing maintenance be included in the project?",
+                "The request does not assign launch infrastructure or post-launch ownership.",
+            ),
+            "features": (
+                "Besides viewing the menu and contacting the café, are any other customer actions needed in the first release? Please confirm that online ordering remains excluded.",
+                "This confirms the minimum launch scope and protects the explicit online-ordering exclusion from being reintroduced accidentally.",
+            ),
+        })
+        if re.search(r"\b(?:five|5) years?\b", lower):
+            overrides["history"] = (
+                "Should the café's five-year history be featured on the About page, or was that background information only? If featured, can you provide the story and approved photos?",
+                "The operating history is context, not an agreed content requirement; this checks whether it should influence the website content.",
+            )
+    return overrides

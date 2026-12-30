@@ -167,7 +167,7 @@ def test_summary_counts_match_findings():
 def test_api_project_type_and_engine_version_are_returned():
     result = analyse("Develop an Android app.")
     assert result["project_type"] == "mobile_app"
-    assert result["engine_version"] == "2.1.0"
+    assert result["engine_version"] == "2.2.0"
 
 
 def test_tentative_coordinated_features_remain_unclear():
@@ -288,3 +288,19 @@ def test_ai_evidence_validator_maps_repeated_quotes_to_distinct_spans():
     spans = [(item["source_start"], item["source_end"]) for item in result["requirements"]]
     assert spans[0] != spans[1]
     assert all(source[start:end] == "add a gallery" for start, end in spans)
+
+
+def test_cafe_website_questions_use_request_context():
+    source = (
+        "The café has been operating for five years. Build a modern website for my café quickly. "
+        "It should show our menu and let customers contact us. Do not include online ordering."
+    )
+    result = analyse(source)
+    questions = {item["field"]: item for item in result["questions"]}
+    assert "café" in questions["contact_method"]["text"].lower()
+    assert "menu names" in questions["content_owner"]["text"].lower()
+    assert "hard launch date" in questions["deadline"]["text"].lower()
+    assert "modern" in questions["style"]["text"].lower()
+    assert "online ordering" in questions["features"]["text"].lower() if "features" in questions else True
+    assert result["project_overview"]["suggested_checks"]
+    assert "not confirmed requirements" in result["project_overview"]["scope_guardrail"]

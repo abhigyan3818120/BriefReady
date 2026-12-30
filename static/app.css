@@ -23,3 +23,4 @@
 
 /* Structured project snapshot added in v2.7 */
 .project-overview{margin:1.5rem 0;padding:clamp(1.25rem,3vw,2rem);border:1px solid var(--line,#deded4);border-radius:1.25rem;background:rgba(255,255,255,.72)}.project-overview h3{margin:.45rem 0 .65rem;font-size:clamp(1.35rem,2.4vw,1.9rem)}.project-overview .overview-description{max-width:70ch;color:var(--muted,#68736d);line-height:1.7}.project-overview h4{margin:1.2rem 0 .45rem;font-size:.95rem}.overview-list{margin:.35rem 0 0;padding-left:1.25rem;color:var(--ink,#17251f)}.overview-list li{padding:.25rem 0;line-height:1.55}.project-overview:empty{display:none}
+.question-reason{display:block;margin:5px 0 0 37px;color:var(--muted);font-size:10px;line-height:1.5}

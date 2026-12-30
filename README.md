@@ -1,20 +1,24 @@
 # BriefReady — Evidence-first analysis backend
 
+## 3.0.0 analysis upgrade
+
+Optional AI-assisted analysis now adapts to the project domain instead of assuming a website or software product. It can structure deliverables, objectives, user groups, workflows, business rules, information, integrations, constraints, exclusions, quality requirements, dependencies, acceptance checks, delivery stages and open decisions. Exact source evidence is required for extracted requirements; inferred ideas remain clearly unconfirmed.
+
 **Less guessing. More getting it right.**
 
-BriefReady turns an informal client request into an evidence-linked, editable clarification draft. It identifies recognised requirements, tentative wording, explicit exclusions, missing brief decisions and conflicts. It does not silently resolve ambiguity or invent client requirements.
+BriefReady turns an informal client request into an evidence-linked, editable clarification draft. Version 2.9 adds context-aware discovery for café/restaurant websites, explicit audience and budget coverage, and a richer optional AI analysis structure. It identifies recognised requirements, tentative wording, explicit exclusions, missing brief decisions and conflicts. It does not silently resolve ambiguity or invent client requirements.
 
 **Team:** GILHERIS · IIITV-ICD
 
-## Optional LLM-assisted analysis (engine 2.1)
+## Optional LLM-assisted analysis (engine 2.2)
 
 BriefReady can optionally run a hybrid analysis using the OpenAI Responses API with Structured Outputs. The deterministic rules engine always runs first and remains available without an API key. The LLM is opt-in per request (`use_llm: true`), returns a separate `llm_analysis` object, and cannot silently replace deterministic findings. Model requirement evidence is retained only when it is an exact substring of the original request; all model-generated items are marked for human review. If the provider is not configured or fails, the API returns the deterministic result with an explanatory `llm_status`.
 
-Install the optional dependency with `python -m pip install -r requirements-llm.txt`, copy `.env.example` to `.env`, add your `OPENAI_API_KEY` (and optionally change `OPENAI_MODEL`), then restart the server and send `{"request_text":"...", "use_llm":true}` to `/api/analyse`. Never put API keys in frontend JavaScript or commit them to Git. Requests sent to the provider leave your server; do not send confidential client data without appropriate consent and a privacy notice.
+Install AI dependencies with `python -m pip install -r requirements-llm.txt`, copy `.env.example` to `.env`, add your `OPENAI_API_KEY` (the default model is `gpt-6.3-astra`; you can override `OPENAI_MODEL`), then restart the server and send `{"request_text":"...", "use_llm":true}` to `/api/analyse`. Never put API keys in frontend JavaScript or commit them to Git. Requests sent to the provider leave your server; do not send confidential client data without appropriate consent and a privacy notice.
 
 The LLM can make mistakes. Structured output validates shape, not truth; BriefReady additionally checks quoted evidence, but semantic classification and generated questions still require human review.
 
-## What changed in engine 2.0
+## What changed in engine 2.2
 
 - **Expanded deterministic catalogue:** 23 feature groups, including booking, payments, ordering, login, chat, maps, API integrations, accessibility, security and multilingual support.
 - **Evidence traceability:** every extracted finding has a stable per-response ID, exact evidence text, and `source_start` / `source_end` offsets into the original Python string.
@@ -169,7 +173,7 @@ python -m pip install -r requirements.txt -r requirements-llm.txt
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`, create a workspace and analyse a sample request. For AI-assisted analysis, install `requirements-llm.txt` and configure the provider key in a local `.env` file. Do not commit `.env`.
+Open `http://127.0.0.1:5000`, create a workspace and analyse a sample request. For AI-assisted analysis, install `requirements-llm.txt` and configure the provider key in a local `.env` file. The default model is `gpt-6.3-astra`; API usage is billed separately from a ChatGPT subscription. Do not commit `.env`.
 
 ### Deployment configuration
 
